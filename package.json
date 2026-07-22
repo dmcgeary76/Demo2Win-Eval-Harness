@@ -1,0 +1,23 @@
+{
+  "name": "demo2win-eval-harness",
+  "version": "0.1.0",
+  "description": "Standalone eval harness for the Demo2Win sales methodology. Connects to the demo2win-framework over MCP (with a cached snapshot fallback) instead of importing the framework schema by file path.",
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "snapshot": "node dist/snapshot.js",
+    "evaluate": "node dist/cli.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "0.32.1",
+    "@modelcontextprotocol/sdk": "1.29.0",
+    "zod": "3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.0",
+    "typescript": "5.9.3"
+  }
+}
