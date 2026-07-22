@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Demo2Win Eval Harness — Paste a Transcript</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --panel-2: #273549;
+    --border: #334155;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-2: #0ea5e9;
+    --good: #4ade80;
+    --warn: #fbbf24;
+    --bad: #f87171;
+    --shadow: 0 2px 8px rgba(0,0,0,.3);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  header {
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+    background: var(--panel);
+  }
+  header h1 { margin: 0 0 4px; font-size: 20px; }
+  header p { margin: 0; color: var(--muted); font-size: 14px; }
+  main { max-width: 1000px; margin: 0 auto; padding: 24px; }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 20px;
+    box-shadow: var(--shadow);
+  }
+  label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--text); }
+  .hint { font-weight: 400; color: var(--muted); font-size: 12px; }
+  textarea, input, select {
+    width: 100%;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 14px;
+    font-family: inherit;
+  }
+  textarea { resize: vertical; min-height: 220px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+  input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); border-color: var(--accent); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+  .field { margin-bottom: 16px; }
+  .row-check { display: flex; align-items: center; gap: 8px; }
+  .row-check input { width: auto; }
+  .row-check label { margin: 0; }
+  details { border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; background: var(--panel-2); }
+  details summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+  details[open] summary { margin-bottom: 12px; }
+  button {
+    background: var(--accent-2);
+    color: #04212e;
+    border: 0;
+    border-radius: 8px;
+    padding: 12px 22px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  button:hover { background: var(--accent); }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  button.secondary { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); }
+  .spinner {
+    display: inline-block; width: 16px; height: 16px; border: 3px solid rgba(255,255,255,.3);
+    border-top-color: #04212e; border-radius: 50%; animation: spin 0.8s linear infinite; vertical-align: -3px; margin-right: 8px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .status { color: var(--muted); font-size: 14px; margin-left: 12px; }
+  .gate {
+    border-left: 4px solid var(--warn);
+    background: rgba(251,191,36,.08);
+  }
+  .gate h2 { margin-top: 0; color: var(--warn); }
+  .badge {
+    display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
+    background: var(--panel-2); border: 1px solid var(--border);
+  }
+  .badge.warn { color: var(--warn); border-color: var(--warn); }
+  .badge.good { color: var(--good); border-color: var(--good); }
+  .error { border-left: 4px solid var(--bad); background: rgba(248,113,113,.08); }
+  .error h2 { color: var(--bad); margin-top: 0; }
+  .score-big { font-size: 44px; font-weight: 800; color: var(--accent); line-height: 1; }
+  .score-band { color: var(--muted); font-size: 14px; }
+  .cat {
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 14px;
+  }
+  .cat h3 { margin: 0 0 4px; display: flex; justify-content: space-between; align-items: baseline; }
+  .cat h3 .catscore { color: var(--accent); font-size: 18px; }
+  table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 13px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 600; }
+  .flag { color: var(--warn); font-weight: 600; }
+  .subblock { margin-top: 8px; font-size: 13px; }
+  .subblock strong { color: var(--accent); }
+  .outlier { color: var(--warn); font-weight: 600; margin-top: 8px; }
+  ul.tight { margin: 6px 0; padding-left: 20px; }
+  ul.tight li { margin-bottom: 4px; }
+  .meta-grid { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; font-size: 13px; }
+  .meta-grid dt { color: var(--muted); }
+  .meta-grid dd { margin: 0; }
+  .paths { font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: var(--muted); word-break: break-all; }
+  pre.md { white-space: pre-wrap; background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 14px; font-size: 12px; overflow-x: auto; }
+  .cols-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 720px) { .cols-2 { grid-template-columns: 1fr; } }
+  .muted { color: var(--muted); font-size: 13px; }
+  h2.section { border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Demo2Win Eval Harness — paste a transcript</h1>
+  <p>Paste a Gong transcript, fill in the context, and get a coaching report. Same pipeline as the CLI: redaction, the data-classification gate, and N-run scoring all apply.</p>
+</header>
+
+<main>
+  <form id="evalForm" class="card">
+    <div class="field">
+      <label for="transcript">Transcript <span class="hint">— paste the raw Gong transcript (speaker headers + timestamps are used for signals)</span></label>
+      <textarea id="transcript" name="transcript" placeholder="Paste the full Gong transcript here..."></textarea>
+    </div>
+
+    <div class="grid">
+      <div class="field">
+        <label for="partner">Partner / app name</label>
+        <input id="partner" name="partner" value="MusicFirst" />
+      </div>
+      <div class="field">
+        <label for="dealStage">Deal stage</label>
+        <select id="dealStage" name="dealStage">
+          <option>Discovery</option>
+          <option selected>Tech Overview with Demo</option>
+          <option>Technical Followup without Demo</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="duration">Call duration <span class="hint">(min, optional)</span></label>
+        <input id="duration" name="duration" type="number" min="0" placeholder="auto" />
+      </div>
+      <div class="field">
+        <label for="gongLink">Gong link <span class="hint">(optional)</span></label>
+        <input id="gongLink" name="gongLink" placeholder="https://..." />
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="notes">Context notes <span class="hint">(optional free text from the SE)</span></label>
+      <input id="notes" name="notes" placeholder="Anything the evaluator should know..." />
+    </div>
+
+    <div class="grid">
+      <div class="field">
+        <label for="runs">Runs <span class="hint">(N model calls; more = tighter confidence)</span></label>
+        <input id="runs" name="runs" type="number" min="1" value="5" />
+      </div>
+      <div class="field">
+        <label for="model">Model</label>
+        <input id="model" name="model" value="claude-sonnet-4-5-20250929" />
+      </div>
+      <div class="field">
+        <label for="temperature">Temperature</label>
+        <input id="temperature" name="temperature" type="number" step="0.1" min="0" max="2" value="1.0" />
+      </div>
+      <div class="field" style="align-self:end;">
+        <div class="row-check">
+          <input id="mock" name="mock" type="checkbox" checked />
+          <label for="mock">Mock / test run <span class="hint">(no API key, no network — fabricated scores)</span></label>
+        </div>
+      </div>
+    </div>
+
+    <div class="field">
+      <details>
+        <summary>Optional signal windows (seconds from call start)</summary>
+        <p class="muted">These sharpen the objective "what happened" signals: the <strong>limbic</strong> window measures opening brevity, the <strong>demo</strong> window scopes the clarifying-question count, and the <strong>close</strong> window scopes ownership + timeline signals. Leave blank to score without them.</p>
+        <div class="grid">
+          <div class="field"><label>Limbic start</label><input id="limbicStart" type="number" min="0" placeholder="e.g. 0" /></div>
+          <div class="field"><label>Limbic end</label><input id="limbicEnd" type="number" min="0" placeholder="e.g. 75" /></div>
+          <div class="field"><label>Demo start</label><input id="demoStart" type="number" min="0" /></div>
+          <div class="field"><label>Demo end</label><input id="demoEnd" type="number" min="0" /></div>
+          <div class="field"><label>Close start</label><input id="closeStart" type="number" min="0" /></div>
+          <div class="field"><label>Close end</label><input id="closeEnd" type="number" min="0" /></div>
+        </div>
+      </details>
+    </div>
+
+    <div>
+      <button id="submitBtn" type="submit">Evaluate transcript</button>
+      <span id="status" class="status"></span>
+    </div>
+  </form>
+
+  <div id="output"></div>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var form = document.getElementById("evalForm");
+  var output = document.getElementById("output");
+  var statusEl = document.getElementById("status");
+  var submitBtn = document.getElementById("submitBtn");
+
+  function val(id) { var el = document.getElementById(id); return el ? el.value : ""; }
+  function numOrUndef(id) { var v = val(id); return v === "" ? undefined : Number(v); }
+
+  function buildPayload(forceAck) {
+    return {
+      transcript: val("transcript"),
+      partner: val("partner"),
+      dealStage: val("dealStage"),
+      duration: numOrUndef("duration"),
+      gongLink: val("gongLink") || undefined,
+      notes: val("notes") || undefined,
+      runs: numOrUndef("runs"),
+      model: val("model") || undefined,
+      temperature: numOrUndef("temperature"),
+      mock: document.getElementById("mock").checked,
+      forceClassificationAck: !!forceAck,
+      windows: {
+        limbicStart: numOrUndef("limbicStart"),
+        limbicEnd: numOrUndef("limbicEnd"),
+        demoStart: numOrUndef("demoStart"),
+        demoEnd: numOrUndef("demoEnd"),
+        closeStart: numOrUndef("closeStart"),
+        closeEnd: numOrUndef("closeEnd")
+      }
+    };
+  }
+
+  function setBusy(busy, msg) {
+    submitBtn.disabled = busy;
+    if (busy) {
+      statusEl.innerHTML = '<span class="spinner"></span>' + (msg || "Running...");
+    } else {
+      statusEl.textContent = msg || "";
+    }
+  }
+
+  function esc(s) {
+    if (s === null || s === undefined) return "";
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function fmt(n) { return (typeof n === "number") ? n.toFixed(1) : "—"; }
+
+  function scoreBand(n) {
+    if (n >= 4.5) return "excellent";
+    if (n >= 4.0) return "strong";
+    if (n >= 3.0) return "solid, with clear room to grow";
+    if (n >= 2.0) return "developing";
+    return "needs significant work";
+  }
+
+  function submit(forceAck) {
+    var payload = buildPayload(forceAck);
+    if (!payload.transcript || !payload.transcript.trim()) {
+      renderError("Transcript is required", "Paste a transcript before submitting.");
+      return;
+    }
+    setBusy(true, payload.mock ? "Running mock evaluation..." : "Running evaluation (real model, this can take a while)...");
+    fetch("/api/evaluate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    })
+      .then(function (r) { return r.json().then(function (b) { return { status: r.status, body: b }; }); })
+      .then(function (res) {
+        setBusy(false, "");
+        if (res.body && res.body.error) {
+          renderError(res.body.error, res.body.detail);
+          return;
+        }
+        if (res.body && res.body.gateBlocked) {
+          renderGate(res.body);
+          return;
+        }
+        renderReport(res.body);
+      })
+      .catch(function (e) {
+        setBusy(false, "");
+        renderError("Request failed", e && e.message ? e.message : String(e));
+      });
+  }
+
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    submit(false);
+  });
+
+  function renderError(title, detail) {
+    output.innerHTML =
+      '<div class="card error"><h2>' + esc(title) + "</h2><p>" + esc(detail || "") + "</p></div>";
+    output.scrollIntoView({ behavior: "smooth" });
+  }
+
+  function renderGate(b) {
+    var c = b.classification || {};
+    var reasons = (c.reasons || []).map(function (r) { return "<li>" + esc(r) + "</li>"; }).join("");
+    var findings = (b.redactionReport || [])
+      .map(function (f) { return "<li>" + esc(f.category) + " → <code>" + esc(f.placeholder) + "</code> ×" + esc(f.occurrences) + "</li>"; })
+      .join("");
+    output.innerHTML =
+      '<div class="card gate">' +
+      "<h2>Human review required before this transcript can be scored</h2>" +
+      "<p>Suggested classification: <span class=\"badge warn\">" + esc(c.suggestedClass) + "</span></p>" +
+      "<p><strong>Why it was flagged:</strong></p>" +
+      "<ul class=\"tight\">" + (reasons || "<li>(no reasons provided)</li>") + "</ul>" +
+      (findings ? "<p><strong>Redaction findings (PII was replaced with placeholders):</strong></p><ul class=\"tight\">" + findings + "</ul>" : "") +
+      "<p class=\"muted\">Per Clever's data-classification policy, the harness will not send a transcript that may contain sensitive PII (e.g. student data) to a model without a human confirming the redaction is adequate. The transcript has already been redacted — placeholders like <code>[Client_1]</code> replace names, emails, IDs, etc. Real pasted transcripts almost always trip this gate, so this is expected. Review the findings above; if the redaction looks adequate, acknowledge and proceed.</p>" +
+      '<button id="ackBtn">Acknowledge &amp; proceed</button>' +
+      '<button class="secondary" id="cancelBtn" style="margin-left:10px;">Cancel</button>' +
+      "</div>";
+    document.getElementById("ackBtn").addEventListener("click", function () { submit(true); });
+    document.getElementById("cancelBtn").addEventListener("click", function () { output.innerHTML = ""; });
+    output.scrollIntoView({ behavior: "smooth" });
+  }
+
+  function renderCategory(cat, flaggedKeys) {
+    var subs = cat.subscores || {};
+    var rows = Object.keys(subs).map(function (k) {
+      var flagged = flaggedKeys[cat.key + "." + k];
+      return "<tr><td>" + esc(k) + "</td><td>" + fmt(subs[k]) + "/5</td><td>" +
+        (flagged ? '<span class="flag">lower — see Confidence</span>' : "") + "</td></tr>";
+    }).join("");
+    var html = '<div class="cat"><h3><span>' + esc(cat.label) + '</span><span class="catscore">' + fmt(cat.score) + "/5</span></h3>";
+    if (rows) {
+      html += "<table><thead><tr><th>Subscore</th><th>Score</th><th>Confidence</th></tr></thead><tbody>" + rows + "</tbody></table>";
+    }
+    if (cat.subscores_detail) html += '<div class="subblock"><strong>What the subscores say:</strong> ' + esc(cat.subscores_detail) + "</div>";
+    if (cat.evidence) html += '<div class="subblock"><strong>Evidence:</strong> ' + esc(cat.evidence) + "</div>";
+    if (cat.feedback) html += '<div class="subblock"><strong>Coaching:</strong> ' + esc(cat.feedback) + "</div>";
+    if (cat.highlight) html += '<div class="subblock"><strong>Highlight' + (cat.highlight_type ? " (" + esc(cat.highlight_type) + ")" : "") + ":</strong> " + esc(cat.highlight) + "</div>";
+    if (cat.outlierFlag) html += '<div class="outlier">⚠ Outlier: ' + esc(cat.outlierFlag) + "</div>";
+    html += "</div>";
+    return html;
+  }
+
+  function list(items) {
+    if (!items || !items.length) return "<p class=\"muted\">none surfaced</p>";
+    return "<ul class=\"tight\">" + items.map(function (i) { return "<li>" + esc(i) + "</li>"; }).join("") + "</ul>";
+  }
+
+  function renderConfidence(consistency, cleanRuns) {
+    if (!consistency) {
+      return '<div class="card"><h2 class="section">Confidence</h2><p class="muted">Consistency could not be measured (fewer than two clean runs). Treat the scores as a single-run read.</p></div>';
+    }
+    var o = consistency.overall;
+    var html = '<div class="card"><h2 class="section">Confidence</h2>';
+    html += "<p>Across <strong>" + esc(consistency.cleanRuns) + " of " + esc(consistency.runsRequested) +
+      "</strong> clean runs at temperature " + esc(consistency.temperature) + " (model <code>" + esc(consistency.model) +
+      "</code>), the overall score ranged <strong>" + fmt(o.min) + "–" + fmt(o.max) + "</strong> (spread " + fmt(o.range) +
+      ", mean " + fmt(o.mean) + ", stddev " + fmt(o.stddev) + "). All scores are the mean of the model's own subscores across runs, with roll-ups recomputed.</p>";
+    if (consistency.flagged && consistency.flagged.length) {
+      html += "<p class=\"flag\">Lower-confidence dimensions (spread &gt; " + esc(consistency.flagThreshold) + " points):</p><ul class=\"tight\">";
+      html += consistency.flagged.map(function (s) {
+        return "<li><strong>" + esc(s.label) + "</strong> — range " + fmt(s.range) + " (values " + s.values.map(fmt).join(", ") + "), mean " + fmt(s.mean) + "</li>";
+      }).join("");
+      html += "</ul>";
+    } else {
+      html += "<p class=\"muted\">No dimension exceeded the " + esc(consistency.flagThreshold) + "-point flag threshold — scoring was consistent.</p>";
+    }
+    var sr = consistency.selfReportArithmetic;
+    if (sr) {
+      html += "<p class=\"muted\">Self-report check: the model's own roll-up arithmetic was off in " + esc(sr.failures) + " of " + esc(sr.total) +
+        " run(s). All roll-ups above were recomputed from the model's subscores.</p>";
+    }
+    html += "</div>";
+    return html;
+  }
+
+  function renderReport(b) {
+    var c = b.consolidated;
+    var flaggedKeys = {};
+    if (b.consistency && b.consistency.flagged) {
+      b.consistency.flagged.forEach(function (s) { flaggedKeys[s.key] = true; });
+    }
+
+    var html = "";
+
+    // Run context / provenance
+    html += '<div class="card"><h2 class="section">Run details</h2><dl class="meta-grid">';
+    html += "<dt>Framework</dt><dd>v" + esc(b.frameworkVersion) + " (" + esc(b.frameworkSource) + ")</dd>";
+    html += "<dt>Model</dt><dd>" + esc(b.model) + (b.mock ? ' <span class="badge warn">MOCK</span>' : "") + "</dd>";
+    html += "<dt>Runs</dt><dd>" + esc(b.runs) + " requested, " + esc(b.cleanRuns) + " clean</dd>";
+    html += "<dt>Data classification</dt><dd><span class=\"badge " + (b.classification && b.classification.requiresHumanReview ? "warn" : "good") + "\">" +
+      esc(b.classification ? b.classification.suggestedClass : "—") + "</span>" +
+      (b.classificationAcknowledged ? " (human review acknowledged)" : "") + "</dd>";
+    html += "</dl>";
+    html += '<p class="paths">Saved:<br>' + esc(b.artifactPaths ? b.artifactPaths.markdown : "") + "<br>" +
+      esc(b.artifactPaths ? b.artifactPaths.json : "") + "</p></div>";
+
+    if (b.mock) {
+      html += '<div class="card gate"><p><strong>This is a mock run.</strong> Scores below are fabricated for offline testing and do not reflect the transcript. Uncheck "Mock / test run" and set ANTHROPIC_API_KEY on the server for a real evaluation.</p></div>';
+    }
+
+    if (!c) {
+      html += '<div class="card error"><h2>Evaluation could not be scored</h2><p>No run produced a valid, fully-covered evaluation. See the saved report for per-run errors.</p></div>';
+      html += renderConfidence(b.consistency, b.cleanRuns);
+      output.innerHTML = html;
+      output.scrollIntoView({ behavior: "smooth" });
+      return;
+    }
+
+    // Overall
+    html += '<div class="card"><h2 class="section">Overall</h2>';
+    html += '<div class="score-big">' + fmt(c.overall_score) + "<span style=\"font-size:20px;color:var(--muted);\">/5</span></div>";
+    html += '<div class="score-band">' + esc(scoreBand(c.overall_score)) + "</div>";
+    html += "<p>" + esc(c.overall_summary) + "</p>";
+    html += '<p class="muted">Call type detected: ' + esc(c.call_type_detected) + "</p></div>";
+
+    // Top lists
+    html += '<div class="card"><div class="cols-2">';
+    html += "<div><h2 class=\"section\">Top strengths</h2>" + list(c.top_strengths) + "</div>";
+    html += "<div><h2 class=\"section\">Top improvements</h2>" + list(c.top_improvements) + "</div>";
+    html += "</div><h2 class=\"section\">Next-call priorities</h2>" + list(c.next_call_priorities) + "</div>";
+
+    // Categories
+    html += '<div class="card"><h2 class="section">Category detail</h2>';
+    (c.categories || []).forEach(function (cat) { html += renderCategory(cat, flaggedKeys); });
+    html += "</div>";
+
+    // Confidence
+    html += renderConfidence(b.consistency, b.cleanRuns);
+
+    // Raw markdown
+    html += '<div class="card"><details><summary>Raw markdown report</summary>' +
+      '<p><button class="secondary" id="dlMd">Download coaching-report.md</button></p>' +
+      '<pre class="md" id="mdBlock">' + esc(b.markdown) + "</pre></details></div>";
+
+    output.innerHTML = html;
+
+    var dl = document.getElementById("dlMd");
+    if (dl) {
+      dl.addEventListener("click", function () {
+        var blob = new Blob([b.markdown], { type: "text/markdown" });
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "coaching-report.md";
+        a.click();
+        URL.revokeObjectURL(a.href);
+      });
+    }
+    output.scrollIntoView({ behavior: "smooth" });
+  }
+})();
+</script>
+</body>
+</html>

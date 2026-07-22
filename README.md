@@ -198,6 +198,59 @@ classification gate · `3` ran but produced zero clean runs (report still writte
 
 ---
 
+## Web UI (paste a transcript)
+
+Prefer pasting a transcript into a browser instead of saving a file and pointing
+the CLI at it? Start the bundled web UI:
+
+```bash
+npm run ui          # builds, then serves dist/web/server.js
+# (npm run serve is an alias)
+```
+
+It listens on **http://localhost:4317** by default (override with `PORT`). Open
+that URL, paste the Gong transcript, fill in the short form (partner, deal stage,
+duration, Gong link, notes, runs, model, temperature, and optional signal
+windows), and submit. The result renders in-browser — overall score + summary,
+per-category cards with the 1–5 subscore table, evidence, coaching feedback and
+outlier flags, the top strengths / improvements / next-call priorities, and a
+Confidence section — and the same `coaching-report.md` + `evaluation.json`
+artifacts are written to `./eval-reports/<partner-slug>-<ISO-ts>/` (paths shown in
+the page). The raw markdown is available in a collapsible block with a download
+button.
+
+The web UI reuses the **exact same pipeline** as the CLI, so the two behave
+identically:
+
+- **Redaction + the data-classification gate apply exactly as in the CLI.**
+  Because a pasted real transcript almost always contains PII, the gate will
+  usually fire on the first submit: the page shows the suggested classification,
+  the reasons, and the redaction findings, plus an **"Acknowledge & proceed"**
+  button that re-submits with the acknowledgement recorded. Nothing is sent to a
+  model until you acknowledge.
+- **Real runs need `ANTHROPIC_API_KEY` in the server's environment.** Set it
+  before `npm run ui`. A key is **never** accepted over HTTP — only from the
+  server env.
+- **Mock / test toggle.** The form has a "Mock / test run" checkbox (checked by
+  default) that uses the offline mock caller — no API key, no network — to
+  exercise the whole flow. If no `ANTHROPIC_API_KEY` is set, the server falls
+  back to the mock automatically. Mock scores are fabricated and clearly labeled
+  as such.
+
+```bash
+# Real runs — set the key (and, optionally, the MCP entry) before starting:
+export ANTHROPIC_API_KEY=sk-ant-...
+export D2W_FRAMEWORK_MCP_ENTRY="$HOME/Desktop/Projects/demo2win/demo2win-framework/mcp-server/dist/mcp-server/src/index.js"
+PORT=4317 npm run ui
+```
+
+The `POST /api/evaluate` endpoint accepts a JSON body
+(`{ transcript, partner, dealStage, duration?, gongLink?, notes?, runs?, model?,
+temperature?, mock?, forceClassificationAck?, windows? }`) if you want to script
+against it directly.
+
+---
+
 ## Mandatory redaction + data-classification gate
 
 Per Clever's data-classification policy, **no transcript reaches a model until it
