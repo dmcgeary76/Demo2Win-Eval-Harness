@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Demo2Win Eval Harness — Paste a Transcript</title>
+<title>Demo2Win Eval Harness — Paste, Redact &amp; Review, Evaluate</title>
 <style>
   :root {
     --bg: #0f172a;
@@ -17,6 +17,7 @@
     --good: #4ade80;
     --warn: #fbbf24;
     --bad: #f87171;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     --shadow: 0 2px 8px rgba(0,0,0,.3);
   }
   * { box-sizing: border-box; }
@@ -55,7 +56,7 @@
     font-size: 14px;
     font-family: inherit;
   }
-  textarea { resize: vertical; min-height: 220px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+  textarea { resize: vertical; min-height: 220px; font-family: var(--mono); font-size: 13px; }
   input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); border-color: var(--accent); }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
   .field { margin-bottom: 16px; }
@@ -78,6 +79,8 @@
   button:hover { background: var(--accent); }
   button:disabled { opacity: .5; cursor: not-allowed; }
   button.secondary { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); }
+  button.secondary:hover { background: var(--border); }
+  button.small { padding: 8px 14px; font-size: 13px; }
   .spinner {
     display: inline-block; width: 16px; height: 16px; border: 3px solid rgba(255,255,255,.3);
     border-top-color: #04212e; border-radius: 50%; animation: spin 0.8s linear infinite; vertical-align: -3px; margin-right: 8px;
@@ -116,24 +119,101 @@
   .meta-grid { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; font-size: 13px; }
   .meta-grid dt { color: var(--muted); }
   .meta-grid dd { margin: 0; }
-  .paths { font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: var(--muted); word-break: break-all; }
+  .paths { font-family: var(--mono); font-size: 12px; color: var(--muted); word-break: break-all; }
   pre.md { white-space: pre-wrap; background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 14px; font-size: 12px; overflow-x: auto; }
   .cols-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
   @media (max-width: 720px) { .cols-2 { grid-template-columns: 1fr; } }
   .muted { color: var(--muted); font-size: 13px; }
   h2.section { border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+
+  /* ---- step indicator ---- */
+  .steps { display: flex; gap: 10px; margin-bottom: 20px; font-size: 13px; flex-wrap: wrap; }
+  .steps .step {
+    padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border);
+    background: var(--panel); color: var(--muted);
+  }
+  .steps .step.active { color: var(--accent); border-color: var(--accent); font-weight: 700; }
+  .steps .step.done { color: var(--good); border-color: var(--good); }
+
+  /* ---- review screen (ported from the framework redaction gate) ---- */
+  .classification-banner { border-radius: 10px; padding: 14px 18px; margin-bottom: 20px; font-size: 14px; }
+  .classification-banner.Public { background: rgba(74, 222, 128, 0.12); border: 1px solid var(--good); }
+  .classification-banner.Private,
+  .classification-banner.SecondPartyPII,
+  .classification-banner.StudentPII,
+  .classification-banner.UnknownNeedsReview { background: rgba(251, 191, 36, 0.1); border: 1px solid var(--warn); }
+  .classification-banner .label { font-weight: 700; margin-bottom: 4px; display: block; }
+  .classification-banner .reason { color: var(--muted); font-size: 13px; }
+  .classification-banner .review { margin-top: 8px; font-size: 12.5px; color: var(--bad); font-weight: 600; }
+
+  .findings-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-bottom: 20px; }
+  .finding-card { background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+  .finding-card .count { font-size: 20px; font-weight: 700; }
+  .finding-card .cat { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+
+  .preview-header { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px; gap: 10px; flex-wrap: wrap; }
+  .preview-header h2 { font-size: 14px; margin: 0; color: var(--text); }
+  .preview-header span { font-size: 12px; color: var(--muted); }
+
+  #preview {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px 20px;
+    max-height: 480px;
+    overflow-y: auto;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    cursor: text;
+    user-select: text;
+  }
+  #preview mark { background: rgba(56, 189, 248, 0.28); color: #cfe9ff; border-radius: 3px; padding: 0 2px; }
+  #preview mark.manual { background: rgba(251, 191, 36, 0.30); color: #ffe6b3; }
+  #preview mark.manual::after { content: "H"; font-size: 8px; vertical-align: super; margin-left: 2px; opacity: 0.8; }
+
+  #redactMenu {
+    position: absolute; display: none; background: var(--panel);
+    border: 1px solid var(--border); border-radius: 8px; padding: 6px; gap: 6px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4); z-index: 50;
+  }
+  #redactMenu.show { display: flex; align-items: center; }
+  #redactMenu button { padding: 7px 10px; font-size: 12px; white-space: nowrap; }
+  #redactMenu .hint { font-size: 11px; color: var(--muted); padding: 0 4px; align-self: center; max-width: 170px; }
+
+  .review-panel { margin-top: 20px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; }
+  .review-panel h2 { font-size: 14px; margin: 0 0 10px; }
+  .review-panel .manual-count { font-size: 12.5px; color: var(--muted); margin-bottom: 12px; }
+  .review-panel label { display: block; font-size: 12.5px; color: var(--muted); margin-bottom: 6px; }
+  .review-panel input[type="text"] {
+    width: 100%; max-width: 280px; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 6px; color: var(--text); padding: 8px 10px; font: inherit; font-size: 13px; margin-bottom: 12px;
+  }
+  .review-panel .confirm-row { display: flex; align-items: flex-start; gap: 8px; font-size: 12.5px; color: var(--text); }
+  .review-panel .confirm-row input[type="checkbox"] { width: auto; margin-top: 2px; }
+  .review-panel .confirm-row label { color: var(--text); font-size: 12.5px; margin: 0; }
+
+  .actions { display: flex; gap: 12px; margin-top: 20px; align-items: center; flex-wrap: wrap; }
 </style>
 </head>
 <body>
 <header>
-  <h1>Demo2Win Eval Harness — paste a transcript</h1>
-  <p>Paste a Gong transcript, fill in the context, and get a coaching report. Same pipeline as the CLI: redaction, the data-classification gate, and N-run scoring all apply.</p>
+  <h1>Demo2Win Eval Harness — paste, review, evaluate</h1>
+  <p>Paste a Gong transcript and fill in the context. The server runs the real redaction pass, then hands you a human-review step: redact anything the automated pass missed, approve it, and only then is the transcript scored. Redaction, the data-classification gate, and N-run scoring all apply — same pipeline as the CLI.</p>
 </header>
 
 <main>
-  <form id="evalForm" class="card">
+  <div class="steps">
+    <span class="step active" id="stepTab1">1 · Paste &amp; context</span>
+    <span class="step" id="stepTab2">2 · Redact &amp; review</span>
+    <span class="step" id="stepTab3">3 · Evaluate</span>
+  </div>
+
+  <!-- ============================ SCREEN 1 ============================ -->
+  <form id="evalForm" class="card" data-screen="1">
     <div class="field">
-      <label for="transcript">Transcript <span class="hint">— paste the raw Gong transcript (speaker headers + timestamps are used for signals)</span></label>
+      <label for="transcript">Transcript <span class="hint">— paste the raw Gong transcript (speaker headers + timestamps are used for signals). The raw text stays on the server only for the redaction request and is never persisted.</span></label>
       <textarea id="transcript" name="transcript" placeholder="Paste the full Gong transcript here..."></textarea>
     </div>
 
@@ -189,7 +269,7 @@
     <div class="field">
       <details>
         <summary>Optional signal windows (seconds from call start)</summary>
-        <p class="muted">These sharpen the objective "what happened" signals: the <strong>limbic</strong> window measures opening brevity, the <strong>demo</strong> window scopes the clarifying-question count, and the <strong>close</strong> window scopes ownership + timeline signals. Leave blank to score without them.</p>
+        <p class="muted">These sharpen the objective "what happened" signals: the <strong>limbic</strong> window measures opening brevity, the <strong>demo</strong> window scopes the clarifying-question count, and the <strong>close</strong> window scopes ownership + timeline signals. Signals are extracted from the RAW transcript during the redaction step, so set these before you redact. Leave blank to score without them.</p>
         <div class="grid">
           <div class="field"><label>Limbic start</label><input id="limbicStart" type="number" min="0" placeholder="e.g. 0" /></div>
           <div class="field"><label>Limbic end</label><input id="limbicEnd" type="number" min="0" placeholder="e.g. 75" /></div>
@@ -202,10 +282,56 @@
     </div>
 
     <div>
-      <button id="submitBtn" type="submit">Evaluate transcript</button>
-      <span id="status" class="status"></span>
+      <button id="redactBtn" type="submit">Redact &amp; review</button>
+      <span id="status1" class="status"></span>
     </div>
   </form>
+
+  <!-- ============================ SCREEN 2 ============================ -->
+  <section class="card" id="reviewScreen" data-screen="2" style="display:none;">
+    <div class="preview-header">
+      <h2>Review the redacted transcript</h2>
+      <button class="secondary small" id="backBtn" type="button">&larr; Back to paste</button>
+    </div>
+    <p class="muted" style="margin-top:0;">
+      The automated pass ran on the server. Highlighted spans are placeholders — the original values were never sent back to your browser, including in this preview. Select any remaining plain text below to redact something the automated pass missed, then enter your name and confirm before the transcript is scored.
+    </p>
+
+    <div id="banner"></div>
+
+    <div class="findings-grid" id="findingsGrid"></div>
+
+    <div class="preview-header">
+      <h3 style="font-size:14px;margin:0;">Redacted preview</h3>
+      <span><span class="badge good" style="border:none;background:rgba(56,189,248,.2);color:#cfe9ff;">blue</span> = automated · <span class="badge" style="border:none;background:rgba(251,191,36,.2);color:#ffe6b3;">amber (H)</span> = manual</span>
+    </div>
+    <div id="preview"></div>
+
+    <div id="redactMenu">
+      <button class="small" id="redactJustThis" type="button">Redact just this</button>
+      <button class="secondary small" id="redactAllMatching" type="button">Redact all matching</button>
+      <span class="hint">"All matching" = exact text, case-insensitive, everywhere in this transcript</span>
+    </div>
+
+    <div class="review-panel">
+      <h2>Review &amp; approve</h2>
+      <div class="manual-count" id="manualCount">No manual redactions added yet.</div>
+      <label for="reviewerName">Reviewer name or initials</label>
+      <input type="text" id="reviewerName" placeholder="e.g. DM" />
+      <div class="confirm-row">
+        <input type="checkbox" id="confirmCheck" />
+        <label for="confirmCheck">
+          I've read through the preview above, including anything I manually redacted, and confirm this transcript is adequately redacted and safe to send to the evaluation model. Automated redaction reduces risk — this checkbox is the human decision the data-classification policy actually requires, not a formality.
+        </label>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button id="evaluateBtn" type="button" disabled>Approve &amp; evaluate</button>
+      <button class="secondary" id="downloadAuditBtn" type="button">Download audit log (.json)</button>
+      <span id="status2" class="status"></span>
+    </div>
+  </section>
 
   <div id="output"></div>
 </main>
@@ -213,46 +339,45 @@
 <script>
 (function () {
   "use strict";
+
   var form = document.getElementById("evalForm");
+  var reviewScreen = document.getElementById("reviewScreen");
   var output = document.getElementById("output");
-  var statusEl = document.getElementById("status");
-  var submitBtn = document.getElementById("submitBtn");
+  var redactBtn = document.getElementById("redactBtn");
+  var evaluateBtn = document.getElementById("evaluateBtn");
+  var backBtn = document.getElementById("backBtn");
+  var status1 = document.getElementById("status1");
+  var status2 = document.getElementById("status2");
+
+  var banner = document.getElementById("banner");
+  var findingsGrid = document.getElementById("findingsGrid");
+  var preview = document.getElementById("preview");
+  var redactMenu = document.getElementById("redactMenu");
+  var redactJustThisBtn = document.getElementById("redactJustThis");
+  var redactAllMatchingBtn = document.getElementById("redactAllMatching");
+  var manualCountEl = document.getElementById("manualCount");
+  var reviewerNameInput = document.getElementById("reviewerName");
+  var confirmCheck = document.getElementById("confirmCheck");
+  var downloadAuditBtn = document.getElementById("downloadAuditBtn");
+
+  var stepTab1 = document.getElementById("stepTab1");
+  var stepTab2 = document.getElementById("stepTab2");
+  var stepTab3 = document.getElementById("stepTab3");
+
+  // --- review/redaction session state (reset on every fresh redact) ---
+  // redactData holds ONLY server-produced, safe-to-hold values: the already
+  // redacted text, numbers-only signals, PII-free findings, and the suggested
+  // classification. The raw transcript never comes back from the server.
+  var redactData = null;         // { signals, classification, report }
+  var currentWorkingText = "";   // live redacted text, mutated by manual redactions
+  var manualCounter = 0;
+  var manualStringToPlaceholder = new Map(); // lowercased matched string -> placeholder (in memory only)
+  var manualRedactionCount = 0;
+  var auditLog = [];             // never stores raw text or matched strings
+  var pendingSelection = null;
 
   function val(id) { var el = document.getElementById(id); return el ? el.value : ""; }
   function numOrUndef(id) { var v = val(id); return v === "" ? undefined : Number(v); }
-
-  function buildPayload(forceAck) {
-    return {
-      transcript: val("transcript"),
-      partner: val("partner"),
-      dealStage: val("dealStage"),
-      duration: numOrUndef("duration"),
-      gongLink: val("gongLink") || undefined,
-      notes: val("notes") || undefined,
-      runs: numOrUndef("runs"),
-      model: val("model") || undefined,
-      temperature: numOrUndef("temperature"),
-      mock: document.getElementById("mock").checked,
-      forceClassificationAck: !!forceAck,
-      windows: {
-        limbicStart: numOrUndef("limbicStart"),
-        limbicEnd: numOrUndef("limbicEnd"),
-        demoStart: numOrUndef("demoStart"),
-        demoEnd: numOrUndef("demoEnd"),
-        closeStart: numOrUndef("closeStart"),
-        closeEnd: numOrUndef("closeEnd")
-      }
-    };
-  }
-
-  function setBusy(busy, msg) {
-    submitBtn.disabled = busy;
-    if (busy) {
-      statusEl.innerHTML = '<span class="spinner"></span>' + (msg || "Running...");
-    } else {
-      statusEl.textContent = msg || "";
-    }
-  }
 
   function esc(s) {
     if (s === null || s === undefined) return "";
@@ -260,9 +385,7 @@
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
   }
-
   function fmt(n) { return (typeof n === "number") ? n.toFixed(1) : "—"; }
-
   function scoreBand(n) {
     if (n >= 4.5) return "excellent";
     if (n >= 4.0) return "strong";
@@ -271,13 +394,328 @@
     return "needs significant work";
   }
 
-  function submit(forceAck) {
-    var payload = buildPayload(forceAck);
-    if (!payload.transcript || !payload.transcript.trim()) {
-      renderError("Transcript is required", "Paste a transcript before submitting.");
+  function setStep(n) {
+    [stepTab1, stepTab2, stepTab3].forEach(function (t, i) {
+      t.className = "step" + (i + 1 < n ? " done" : (i + 1 === n ? " active" : ""));
+    });
+  }
+
+  function setBusy(btn, statusEl, busy, msg) {
+    btn.disabled = busy;
+    if (busy) { statusEl.innerHTML = '<span class="spinner"></span>' + (msg || "Working..."); }
+    else { statusEl.textContent = msg || ""; }
+  }
+
+  function renderError(title, detail) {
+    output.innerHTML = '<div class="card error"><h2>' + esc(title) + "</h2><p>" + esc(detail || "") + "</p></div>";
+    output.scrollIntoView({ behavior: "smooth" });
+  }
+
+  // ==================================================================
+  // STEP 1 -> /api/redact
+  // ==================================================================
+
+  function buildWindows() {
+    return {
+      limbicStart: numOrUndef("limbicStart"),
+      limbicEnd: numOrUndef("limbicEnd"),
+      demoStart: numOrUndef("demoStart"),
+      demoEnd: numOrUndef("demoEnd"),
+      closeStart: numOrUndef("closeStart"),
+      closeEnd: numOrUndef("closeEnd")
+    };
+  }
+
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    doRedact();
+  });
+
+  function doRedact() {
+    output.innerHTML = "";
+    var transcript = val("transcript");
+    if (!transcript || !transcript.trim()) {
+      renderError("Transcript is required", "Paste a transcript before redacting.");
       return;
     }
-    setBusy(true, payload.mock ? "Running mock evaluation..." : "Running evaluation (real model, this can take a while)...");
+    setBusy(redactBtn, status1, true, "Running the automated redaction pass...");
+    fetch("/api/redact", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        transcript: transcript,
+        partner: val("partner"),
+        dealStage: val("dealStage"),
+        duration: numOrUndef("duration"),
+        windows: buildWindows()
+      })
+    })
+      .then(function (r) { return r.json().then(function (b) { return { status: r.status, body: b }; }); })
+      .then(function (res) {
+        setBusy(redactBtn, status1, false, "");
+        if (!res.body || res.body.error) {
+          renderError(res.body ? res.body.error : "Redaction failed", res.body ? res.body.detail : "");
+          return;
+        }
+        startReview(res.body);
+      })
+      .catch(function (e) {
+        setBusy(redactBtn, status1, false, "");
+        renderError("Request failed", e && e.message ? e.message : String(e));
+      });
+  }
+
+  // ==================================================================
+  // STEP 2 — review + manual redaction
+  // ==================================================================
+
+  function startReview(b) {
+    // Reset all manual-redaction/review state for this fresh redaction.
+    redactData = { signals: b.signals, classification: b.classification, report: b.report || [] };
+    currentWorkingText = b.redactedText || "";
+    manualCounter = 0;
+    manualStringToPlaceholder = new Map();
+    manualRedactionCount = 0;
+    reviewerNameInput.value = "";
+    confirmCheck.checked = false;
+
+    // Seed the audit log with the automated-pass summary — categories,
+    // placeholders and counts only, never any matched text.
+    auditLog = [{
+      time: new Date().toISOString(),
+      action: "automated_pass",
+      suggestedClassification: b.classification ? b.classification.suggestedClass : null,
+      findings: (b.report || []).map(function (f) {
+        return { category: f.category, placeholder: f.placeholder, occurrences: f.occurrences };
+      })
+    }];
+
+    form.style.display = "none";
+    reviewScreen.style.display = "block";
+    setStep(2);
+
+    renderBannerAndFindings();
+    renderPreview();
+    updateManualCount();
+    updateApprovalGate();
+    reviewScreen.scrollIntoView({ behavior: "smooth" });
+  }
+
+  backBtn.addEventListener("click", function () {
+    reviewScreen.style.display = "none";
+    form.style.display = "block";
+    output.innerHTML = "";
+    setStep(1);
+    form.scrollIntoView({ behavior: "smooth" });
+  });
+
+  function renderBannerAndFindings() {
+    var c = redactData.classification || {};
+    var cls = String(c.suggestedClass || "Unknown/Needs Review").replace(/[^a-zA-Z]/g, "");
+    banner.innerHTML =
+      '<div class="classification-banner ' + cls + '">' +
+        '<span class="label">Suggested classification: ' + esc(c.suggestedClass || "Unknown/Needs Review") + '</span>' +
+        '<div class="reason">' + esc((c.reasons || []).join(" ")) + '</div>' +
+        (c.requiresHumanReview ? '<div class="review">Requires human review before this content goes near any generative AI tool. Automated redaction reduces risk — it is not Security/Legal approval.</div>' : "") +
+      '</div>';
+
+    var findings = redactData.report || [];
+    findingsGrid.innerHTML = findings.length
+      ? findings.map(function (f) {
+          return '<div class="finding-card"><div class="count">' + esc(f.occurrences) + '</div>' +
+            '<div class="cat">' + esc(f.category) + '</div></div>';
+        }).join("") +
+        (manualRedactionCount > 0
+          ? '<div class="finding-card"><div class="count">' + manualRedactionCount + '</div><div class="cat">manual (human-added)</div></div>'
+          : "")
+      : '<div class="finding-card"><div class="count">0</div><div class="cat">no PII patterns detected</div></div>' +
+        (manualRedactionCount > 0
+          ? '<div class="finding-card"><div class="count">' + manualRedactionCount + '</div><div class="cat">manual (human-added)</div></div>'
+          : "");
+  }
+
+  function renderPreview() {
+    var escaped = currentWorkingText
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      // Amber marks for human-added placeholders.
+      .replace(/(\[MANUAL_\d+\])/g, '<mark class="manual">$1</mark>')
+      // Blue marks for every automated placeholder shape: [EMAIL_1],
+      // [REDACTED_1], [Clever-AE], [Client_1], [CLEVER_ID_1], etc. Any
+      // bracketed token starting with a letter, EXCEPT the MANUAL ones already
+      // wrapped above.
+      .replace(/(\[[A-Za-z][\w-]*\])/g, function (m) { return m.indexOf("[MANUAL_") === 0 ? m : "<mark>" + m + "</mark>"; });
+    preview.innerHTML = escaped;
+  }
+
+  function escapeRegExp(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+
+  /** Character offset of a Range boundary within `root`'s textContent. */
+  function textOffsetWithin(root, node, offset) {
+    var range = document.createRange();
+    range.selectNodeContents(root);
+    range.setEnd(node, offset);
+    return range.toString().length;
+  }
+
+  preview.addEventListener("mouseup", function () {
+    var selection = window.getSelection();
+    if (!selection || selection.isCollapsed || selection.rangeCount === 0) {
+      redactMenu.classList.remove("show");
+      pendingSelection = null;
+      return;
+    }
+    var range = selection.getRangeAt(0);
+    if (!preview.contains(range.commonAncestorContainer)) {
+      redactMenu.classList.remove("show");
+      return;
+    }
+    // Don't offer to redact something that's already a placeholder — check
+    // whether the selection sits inside a <mark>.
+    var node = range.commonAncestorContainer;
+    if (node.nodeType === Node.TEXT_NODE) node = node.parentElement;
+    if (node && node.closest("mark")) {
+      redactMenu.classList.remove("show");
+      pendingSelection = null;
+      return;
+    }
+    var text = selection.toString().trim();
+    if (!text) { redactMenu.classList.remove("show"); return; }
+
+    var start = textOffsetWithin(preview, range.startContainer, range.startOffset);
+    var end = start + selection.toString().length;
+    pendingSelection = { start: start, end: end, text: text };
+
+    var rect = range.getBoundingClientRect();
+    redactMenu.style.top = (window.scrollY + rect.bottom + 6) + "px";
+    redactMenu.style.left = (window.scrollX + rect.left) + "px";
+    redactMenu.classList.add("show");
+  });
+
+  document.addEventListener("mousedown", function (e) {
+    if (!redactMenu.contains(e.target) && e.target !== preview) {
+      if (!preview.contains(e.target)) redactMenu.classList.remove("show");
+    }
+  });
+
+  redactJustThisBtn.addEventListener("click", function () { applyManualRedaction("single"); });
+  redactAllMatchingBtn.addEventListener("click", function () { applyManualRedaction("all"); });
+
+  /**
+   * Apply a manual redaction. `scope` is "single" (only the exact selected
+   * occurrence -> a new unique [MANUAL_n]) or "all" (every case-insensitive
+   * exact match, transcript-wide -> one shared [MANUAL_n]). Operates on the
+   * plain-text `currentWorkingText`, not the highlighted HTML, so placeholders
+   * and offsets stay correct. The audit entry records only the placeholder,
+   * scope, and occurrence count — never the matched text.
+   */
+  function applyManualRedaction(scope) {
+    if (!pendingSelection || !currentWorkingText) return;
+    var start = pendingSelection.start;
+    var end = pendingSelection.end;
+    var text = pendingSelection.text;
+    var key = text.toLowerCase();
+
+    if (scope === "single") {
+      manualCounter += 1;
+      var placeholder = "[MANUAL_" + manualCounter + "]";
+      currentWorkingText = currentWorkingText.slice(0, start) + placeholder + currentWorkingText.slice(end);
+      manualRedactionCount += 1;
+      auditLog.push({ time: new Date().toISOString(), action: "manual_redact_single", placeholder: placeholder, occurrences: 1 });
+    } else {
+      var ph = manualStringToPlaceholder.get(key);
+      if (!ph) {
+        manualCounter += 1;
+        ph = "[MANUAL_" + manualCounter + "]";
+        manualStringToPlaceholder.set(key, ph);
+      }
+      var regex = new RegExp("\\b" + escapeRegExp(text) + "\\b", "gi");
+      var matches = currentWorkingText.match(regex);
+      var occurrences = matches ? matches.length : 0;
+      currentWorkingText = currentWorkingText.replace(regex, ph);
+      manualRedactionCount += occurrences;
+      auditLog.push({ time: new Date().toISOString(), action: "manual_redact_all", placeholder: ph, occurrences: occurrences });
+    }
+
+    pendingSelection = null;
+    redactMenu.classList.remove("show");
+    window.getSelection().removeAllRanges();
+
+    // Any manual edit invalidates a prior approval — reviewer must re-confirm.
+    confirmCheck.checked = false;
+
+    renderBannerAndFindings();
+    renderPreview();
+    updateManualCount();
+    updateApprovalGate();
+  }
+
+  function updateManualCount() {
+    manualCountEl.textContent = manualRedactionCount === 0
+      ? "No manual redactions added yet."
+      : manualRedactionCount + " manual redaction" + (manualRedactionCount === 1 ? "" : "s") +
+        ' added this session (see the amber "H" markers in the preview above).';
+  }
+
+  function updateApprovalGate() {
+    var ready = Boolean(reviewerNameInput.value.trim()) && confirmCheck.checked;
+    evaluateBtn.disabled = !ready;
+  }
+  reviewerNameInput.addEventListener("input", updateApprovalGate);
+  confirmCheck.addEventListener("change", updateApprovalGate);
+
+  downloadAuditBtn.addEventListener("click", function () {
+    var payload = {
+      exportedAt: new Date().toISOString(),
+      partner: val("partner") || null,
+      reviewer: reviewerNameInput.value.trim() || null,
+      approved: confirmCheck.checked,
+      manualRedactionCount: manualRedactionCount,
+      log: auditLog
+    };
+    var blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "redaction-audit.json";
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+
+  // ==================================================================
+  // STEP 3 -> /api/evaluate (on the human-approved, redacted text)
+  // ==================================================================
+
+  evaluateBtn.addEventListener("click", function () {
+    if (evaluateBtn.disabled) return;
+    var reviewer = reviewerNameInput.value.trim();
+    if (!reviewer || !confirmCheck.checked) { updateApprovalGate(); return; }
+
+    // Record the approval in the audit log before we send.
+    auditLog.push({ time: new Date().toISOString(), action: "approved_for_evaluation", reviewer: reviewer });
+
+    var mock = document.getElementById("mock").checked;
+    var payload = {
+      transcript: currentWorkingText,           // already redacted + approved
+      signals: redactData.signals,              // numbers-only, from /api/redact
+      classification: redactData.classification, // PII-free, for the report header
+      partner: val("partner"),
+      dealStage: val("dealStage"),
+      duration: numOrUndef("duration"),
+      gongLink: val("gongLink") || undefined,
+      notes: val("notes") || undefined,
+      runs: numOrUndef("runs"),
+      model: val("model") || undefined,
+      temperature: numOrUndef("temperature"),
+      mock: mock,
+      review: {
+        reviewerName: reviewer,
+        acknowledgedAt: new Date().toISOString(),
+        manualRedactionCount: manualRedactionCount
+      }
+    };
+
+    setBusy(evaluateBtn, status2, true, mock ? "Running mock evaluation..." : "Running evaluation (real model, this can take a while)...");
     fetch("/api/evaluate", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -285,55 +723,23 @@
     })
       .then(function (r) { return r.json().then(function (b) { return { status: r.status, body: b }; }); })
       .then(function (res) {
-        setBusy(false, "");
-        if (res.body && res.body.error) {
-          renderError(res.body.error, res.body.detail);
+        setBusy(evaluateBtn, status2, false, "");
+        if (!res.body || res.body.error) {
+          renderError(res.body ? res.body.error : "Evaluation failed", res.body ? res.body.detail : "");
           return;
         }
-        if (res.body && res.body.gateBlocked) {
-          renderGate(res.body);
-          return;
-        }
+        setStep(3);
         renderReport(res.body);
       })
       .catch(function (e) {
-        setBusy(false, "");
+        setBusy(evaluateBtn, status2, false, "");
         renderError("Request failed", e && e.message ? e.message : String(e));
       });
-  }
-
-  form.addEventListener("submit", function (e) {
-    e.preventDefault();
-    submit(false);
   });
 
-  function renderError(title, detail) {
-    output.innerHTML =
-      '<div class="card error"><h2>' + esc(title) + "</h2><p>" + esc(detail || "") + "</p></div>";
-    output.scrollIntoView({ behavior: "smooth" });
-  }
-
-  function renderGate(b) {
-    var c = b.classification || {};
-    var reasons = (c.reasons || []).map(function (r) { return "<li>" + esc(r) + "</li>"; }).join("");
-    var findings = (b.redactionReport || [])
-      .map(function (f) { return "<li>" + esc(f.category) + " → <code>" + esc(f.placeholder) + "</code> ×" + esc(f.occurrences) + "</li>"; })
-      .join("");
-    output.innerHTML =
-      '<div class="card gate">' +
-      "<h2>Human review required before this transcript can be scored</h2>" +
-      "<p>Suggested classification: <span class=\"badge warn\">" + esc(c.suggestedClass) + "</span></p>" +
-      "<p><strong>Why it was flagged:</strong></p>" +
-      "<ul class=\"tight\">" + (reasons || "<li>(no reasons provided)</li>") + "</ul>" +
-      (findings ? "<p><strong>Redaction findings (PII was replaced with placeholders):</strong></p><ul class=\"tight\">" + findings + "</ul>" : "") +
-      "<p class=\"muted\">Per Clever's data-classification policy, the harness will not send a transcript that may contain sensitive PII (e.g. student data) to a model without a human confirming the redaction is adequate. The transcript has already been redacted — placeholders like <code>[Client_1]</code> replace names, emails, IDs, etc. Real pasted transcripts almost always trip this gate, so this is expected. Review the findings above; if the redaction looks adequate, acknowledge and proceed.</p>" +
-      '<button id="ackBtn">Acknowledge &amp; proceed</button>' +
-      '<button class="secondary" id="cancelBtn" style="margin-left:10px;">Cancel</button>' +
-      "</div>";
-    document.getElementById("ackBtn").addEventListener("click", function () { submit(true); });
-    document.getElementById("cancelBtn").addEventListener("click", function () { output.innerHTML = ""; });
-    output.scrollIntoView({ behavior: "smooth" });
-  }
+  // ==================================================================
+  // Report rendering (unchanged from the original single-step UI)
+  // ==================================================================
 
   function renderCategory(cat, flaggedKeys) {
     var subs = cat.subscores || {};
@@ -402,6 +808,11 @@
     html += "<dt>Framework</dt><dd>v" + esc(b.frameworkVersion) + " (" + esc(b.frameworkSource) + ")</dd>";
     html += "<dt>Model</dt><dd>" + esc(b.model) + (b.mock ? ' <span class="badge warn">MOCK</span>' : "") + "</dd>";
     html += "<dt>Runs</dt><dd>" + esc(b.runs) + " requested, " + esc(b.cleanRuns) + " clean</dd>";
+    if (b.review) {
+      html += "<dt>Reviewed by</dt><dd>" + esc(b.review.reviewerName) +
+        (b.review.acknowledgedAt ? ' <span class="muted">(' + esc(b.review.acknowledgedAt) + ")</span>" : "") + "</dd>";
+      html += "<dt>Manual redactions</dt><dd>" + esc(b.review.manualRedactionCount) + " applied on top of the automated pass</dd>";
+    }
     html += "<dt>Data classification</dt><dd><span class=\"badge " + (b.classification && b.classification.requiresHumanReview ? "warn" : "good") + "\">" +
       esc(b.classification ? b.classification.suggestedClass : "—") + "</span>" +
       (b.classificationAcknowledged ? " (human review acknowledged)" : "") + "</dd>";
@@ -444,7 +855,7 @@
 
     // Raw markdown
     html += '<div class="card"><details><summary>Raw markdown report</summary>' +
-      '<p><button class="secondary" id="dlMd">Download coaching-report.md</button></p>' +
+      '<p><button class="secondary" id="dlMd" type="button">Download coaching-report.md</button></p>' +
       '<pre class="md" id="mdBlock">' + esc(b.markdown) + "</pre></details></div>";
 
     output.innerHTML = html;

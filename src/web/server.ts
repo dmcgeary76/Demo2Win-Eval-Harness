@@ -7,18 +7,33 @@
  * classification gate → buildPrompt (inside runEval) → runEval → render — so a
  * web run and a CLI run produce identical artifacts.
  *
- * Endpoints:
- *   GET  /                → the single-page paste UI (served from src/web/public).
- *   POST /api/evaluate    → run the pipeline on a pasted transcript; returns the
- *                           structured result + rendered markdown, and writes the
- *                           markdown + JSON artifacts to ./eval-reports/<slug>-<ts>/.
+ * Two-step flow (an improvement over the framework's file:// redaction tool —
+ * here the server runs the REAL redact.ts, so the browser never re-implements
+ * the automated pass):
+ *   1. POST /api/redact   → runs the REAL `redact()` on the RAW pasted text and
+ *                           `extractSignals()` on the RAW text, and returns the
+ *                           redacted text, the suggested classification, the
+ *                           PII-free findings report, and the numeric signals.
+ *                           The raw transcript is used only inside this request
+ *                           and is never returned or persisted.
+ *   2. POST /api/evaluate → accepts the ALREADY-redacted, human-approved text
+ *                           (plus the signals from step 1). It does NOT re-run
+ *                           redaction. It builds the EvaluationInput directly,
+ *                           runs N model calls, renders the report, and writes
+ *                           the markdown + JSON artifacts to
+ *                           ./eval-reports/<slug>-<ts>/.
  *
- * Policy notes (identical to the CLI):
- *   - The classification gate is MANDATORY. If the redaction step flags the
- *     transcript for human review and the request did not set
- *     `forceClassificationAck`, the server responds HTTP 200 with
- *     `{ gateBlocked: true, classification }` and does NOT build a prompt or call
- *     a model. The UI shows an acknowledge prompt and re-submits with the ack.
+ * Endpoints:
+ *   GET  /                → the single-page two-step review UI.
+ *   POST /api/redact      → automated redaction + signal extraction (no model).
+ *   POST /api/evaluate    → score the human-approved redacted transcript.
+ *
+ * Policy notes:
+ *   - The human-review gate is MANDATORY and enforced SERVER-SIDE. /api/evaluate
+ *     refuses to build a prompt or call a model unless the request carries a
+ *     non-empty `review.reviewerName` AND an acknowledgment (`acknowledgedAt`).
+ *     This replaces the old `forceClassificationAck` boolean: a person must have
+ *     reviewed the redacted preview and approved it before it goes to a model.
  *   - An API key is NEVER accepted over HTTP. The real model caller reads
  *     ANTHROPIC_API_KEY from the SERVER'S environment only. When `mock` is truthy
  *     (or no key is set) the offline mock caller is used, exactly like the CLI.
@@ -29,10 +44,18 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { resolve, join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { getFramework, type FrameworkSource } from "../framework/index.js";
-import type { Demo2WinFramework, TranscriptMetadata } from "../framework/types.js";
-import { StringTranscriptSource } from "../ingest/transcript-source.js";
-import { buildEvaluationInput } from "../ingest/build-input.js";
-import type { ExtractSignalsOptions, Window } from "../pipeline/extract-signals.js";
+import type {
+  Demo2WinFramework,
+  EvaluationInput,
+  ObjectiveSignals,
+  TranscriptMetadata,
+} from "../framework/types.js";
+import { redact, type SuggestedClassification } from "../pipeline/redact.js";
+import {
+  extractSignals,
+  type ExtractSignalsOptions,
+  type Window,
+} from "../pipeline/extract-signals.js";
 import { runEval, type ModelCaller } from "../pipeline/run-eval.js";
 import { round1 } from "../pipeline/validate.js";
 import {
@@ -171,18 +194,32 @@ app.get("/", (_req: any, res: any) => {
   res.sendFile(join(PUBLIC_DIR, "index.html"));
 });
 
-interface EvaluateBody {
+function parseDealStage(
+  value: unknown
+): { ok: true; dealStage?: TranscriptMetadata["dealStage"] } | { ok: false; detail: string } {
+  if (!value) return { ok: true };
+  if (!VALID_DEAL_STAGES.includes(value as TranscriptMetadata["dealStage"])) {
+    return {
+      ok: false,
+      detail: `dealStage must be one of: ${VALID_DEAL_STAGES.map((s) => `"${s}"`).join(", ")}.`,
+    };
+  }
+  return { ok: true, dealStage: value as TranscriptMetadata["dealStage"] };
+}
+
+// ---------------------------------------------------------------------------
+// POST /api/redact — automated pass ONLY. Runs the REAL redact() on the raw
+// pasted text and extractSignals() on the raw text, and returns the redacted
+// text + PII-free findings + suggested classification + numeric signals. The
+// raw transcript is used only inside this handler and is never returned or
+// persisted; only the redacted text and numbers-only signals leave.
+// ---------------------------------------------------------------------------
+
+interface RedactBody {
   transcript?: string;
   partner?: string;
   dealStage?: string;
   duration?: number | string;
-  gongLink?: string;
-  notes?: string;
-  runs?: number | string;
-  model?: string;
-  temperature?: number | string;
-  mock?: boolean;
-  forceClassificationAck?: boolean;
   windows?: {
     limbicStart?: number | string;
     limbicEnd?: number | string;
@@ -193,45 +230,25 @@ interface EvaluateBody {
   };
 }
 
-app.post("/api/evaluate", async (req: any, res: any) => {
-  const body: EvaluateBody = req.body ?? {};
+app.post("/api/redact", (req: any, res: any) => {
+  const body: RedactBody = req.body ?? {};
   try {
-    // --- Validate the one required field ---
-    const transcript = typeof body.transcript === "string" ? body.transcript : "";
-    if (!transcript.trim()) {
+    const raw = typeof body.transcript === "string" ? body.transcript : "";
+    if (!raw.trim()) {
       return res.status(400).json({
         error: "transcript is required",
-        detail: "Paste a Gong transcript into the transcript field before submitting.",
+        detail: "Paste a Gong transcript into the transcript field before redacting.",
       });
     }
 
-    // --- Deal stage (optional; default applied downstream) ---
-    let dealStage: TranscriptMetadata["dealStage"] | undefined;
-    if (body.dealStage) {
-      if (!VALID_DEAL_STAGES.includes(body.dealStage as TranscriptMetadata["dealStage"])) {
-        return res.status(400).json({
-          error: "invalid dealStage",
-          detail: `dealStage must be one of: ${VALID_DEAL_STAGES.map((s) => `"${s}"`).join(", ")}.`,
-        });
-      }
-      dealStage = body.dealStage as TranscriptMetadata["dealStage"];
+    const stage = parseDealStage(body.dealStage);
+    if (!stage.ok) {
+      return res.status(400).json({ error: "invalid dealStage", detail: stage.detail });
     }
 
-    // --- 1. Framework ---
-    const { framework, source } = await getFramework();
-    const frameworkSource: FrameworkSource = source;
-
-    // --- 2. Build evaluation input (ingest paste → signals → redact) ---
-    const metadata: Partial<TranscriptMetadata> = {};
-    if (body.partner) metadata.partnerName = String(body.partner);
-    if (dealStage) metadata.dealStage = dealStage;
-    if (body.duration !== undefined && body.duration !== null && body.duration !== "") {
-      const d = Number(body.duration);
-      if (!Number.isNaN(d)) metadata.callDuration = d;
-    }
-    if (body.gongLink) metadata.gongLink = String(body.gongLink);
-    if (body.notes) metadata.contextNotes = String(body.notes);
-
+    // Signals are extracted from the RAW transcript, by design (see
+    // extract-signals.ts / build-input.ts). The output is numbers/booleans
+    // only, so it is safe to return to the client.
     const signalOptions: ExtractSignalsOptions = {};
     const w = body.windows ?? {};
     const limbic = buildWindow(w.limbicStart, w.limbicEnd);
@@ -241,28 +258,134 @@ app.post("/api/evaluate", async (req: any, res: any) => {
     if (demo) signalOptions.demoWindow = demo;
     if (close) signalOptions.closeWindow = close;
 
-    const source_ = new StringTranscriptSource(transcript, metadata);
-    const { input, redactionReport, suggestedClassification } = await buildEvaluationInput({
-      source: source_,
-      metadata,
-      signalOptions: Object.keys(signalOptions).length ? signalOptions : undefined,
-    });
+    const { redactedText, report, suggestedClassification } = redact(raw);
+    const signals = extractSignals(raw, signalOptions);
 
-    // --- 3. CLASSIFICATION GATE (mandatory policy) ---
-    if (suggestedClassification.requiresHumanReview && !body.forceClassificationAck) {
-      return res.status(200).json({
-        gateBlocked: true,
-        classification: suggestedClassification,
-        redactionReport,
-        frameworkVersion: framework.version,
-        frameworkSource,
-        message:
-          "This transcript was classified as requiring human review before it can be sent to a model. " +
-          "Review the suggested classification and reasons, and if the redaction is adequate, acknowledge to proceed.",
+    return res.status(200).json({
+      redactedText,
+      suggestedClassification,
+      signals,
+      report,
+    });
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : String(err);
+    console.error("[api/redact] error:", err instanceof Error ? err.stack : err);
+    return res.status(500).json({ error: "redaction failed", detail });
+  }
+});
+
+interface EvaluateBody {
+  /** The ALREADY-redacted, human-approved transcript. NOT re-redacted here. */
+  transcript?: string;
+  /** Numbers-only signals produced by /api/redact (extracted from raw). */
+  signals?: unknown;
+  /** Suggested classification from /api/redact (PII-free) — for the report header. */
+  classification?: SuggestedClassification;
+  partner?: string;
+  dealStage?: string;
+  duration?: number | string;
+  gongLink?: string;
+  notes?: string;
+  runs?: number | string;
+  model?: string;
+  temperature?: number | string;
+  mock?: boolean;
+  /** The mandatory human-review gate: who approved, when, and how many manual
+   * redactions they applied. reviewerName + acknowledgedAt are REQUIRED. */
+  review?: {
+    reviewerName?: string;
+    acknowledgedAt?: string;
+    manualRedactionCount?: number | string;
+  };
+}
+
+app.post("/api/evaluate", async (req: any, res: any) => {
+  const body: EvaluateBody = req.body ?? {};
+  try {
+    // --- Validate the redacted transcript ---
+    const transcript = typeof body.transcript === "string" ? body.transcript : "";
+    if (!transcript.trim()) {
+      return res.status(400).json({
+        error: "transcript is required",
+        detail: "Approve a redacted transcript before evaluating.",
       });
     }
 
-    // --- 4/5. Run N evals (buildPrompt runs inside runEval) ---
+    // --- HUMAN-REVIEW GATE (mandatory, enforced server-side) ---
+    // Replaces the old forceClassificationAck boolean: a person must have
+    // reviewed the redacted preview and approved it before a model sees it.
+    const review = body.review ?? {};
+    const reviewerName = typeof review.reviewerName === "string" ? review.reviewerName.trim() : "";
+    const acknowledgedAt =
+      typeof review.acknowledgedAt === "string" && review.acknowledgedAt.trim()
+        ? review.acknowledgedAt.trim()
+        : "";
+    if (!reviewerName) {
+      return res.status(400).json({
+        error: "human review required",
+        detail:
+          "A reviewer name is required. Clever's data-classification policy requires a person to " +
+          "review the redacted transcript and approve it before it can be sent to a model. Enter your " +
+          "name/initials and check the confirmation box in the review step.",
+      });
+    }
+    if (!acknowledgedAt) {
+      return res.status(400).json({
+        error: "human review required",
+        detail:
+          "The redaction has not been acknowledged. Check the confirmation box in the review step to " +
+          "confirm the redacted transcript is adequate before it is sent to a model.",
+      });
+    }
+    const manualRedactionCount = Math.max(0, Number(review.manualRedactionCount) || 0);
+
+    // --- Deal stage (optional; default applied below) ---
+    const stage = parseDealStage(body.dealStage);
+    if (!stage.ok) {
+      return res.status(400).json({ error: "invalid dealStage", detail: stage.detail });
+    }
+    const dealStage = stage.dealStage;
+
+    // --- 1. Framework ---
+    const { framework, source } = await getFramework();
+    const frameworkSource: FrameworkSource = source;
+
+    // --- 2. Build the EvaluationInput DIRECTLY (no re-redaction). The
+    //        transcript is already redacted + human-approved; the signals were
+    //        computed from the raw transcript back in /api/redact. ---
+    const metadata: TranscriptMetadata = {
+      dealStage: dealStage ?? "Tech Overview with Demo",
+      partnerName: body.partner ? String(body.partner) : "Unknown Partner",
+      callDuration:
+        body.duration !== undefined && body.duration !== null && body.duration !== "" &&
+        !Number.isNaN(Number(body.duration))
+          ? Number(body.duration)
+          : 0,
+      ...(body.gongLink ? { gongLink: String(body.gongLink) } : {}),
+      ...(body.notes ? { contextNotes: String(body.notes) } : {}),
+    };
+
+    const signals: ObjectiveSignals | undefined =
+      body.signals && typeof body.signals === "object"
+        ? (body.signals as ObjectiveSignals)
+        : undefined;
+
+    const input: EvaluationInput = { transcript, metadata, signals };
+
+    // Classification for the report header: passed through from /api/redact
+    // (PII-free). If the client omitted it, synthesize a human-approved record.
+    const suggestedClassification: SuggestedClassification =
+      body.classification && typeof body.classification === "object"
+        ? body.classification
+        : {
+            suggestedClass: "Unknown/Needs Review",
+            reasons: [
+              "Classification was not supplied by the client; the redacted transcript was reviewed and approved by a human before evaluation.",
+            ],
+            requiresHumanReview: true,
+          };
+
+    // --- 3/4. Run N evals (buildPrompt runs inside runEval) ---
     const runs =
       body.runs !== undefined && body.runs !== null && body.runs !== ""
         ? Math.max(1, Number(body.runs) || DEFAULT_RUNS)
@@ -285,11 +408,9 @@ app.post("/api/evaluate", async (req: any, res: any) => {
       caller,
     });
 
-    // --- 6. Render reports ---
+    // --- 5. Render reports ---
     const evaluatedAt = new Date().toISOString();
-    const classificationAcknowledged = Boolean(
-      suggestedClassification.requiresHumanReview && body.forceClassificationAck
-    );
+    const classificationAcknowledged = suggestedClassification.requiresHumanReview;
     const ctx: ReportContext = {
       result,
       input,
@@ -298,6 +419,7 @@ app.post("/api/evaluate", async (req: any, res: any) => {
       classification: suggestedClassification,
       evaluatedAt,
       classificationAcknowledged,
+      review: { reviewerName, acknowledgedAt, manualRedactionCount },
     };
 
     const markdown = renderMarkdownReport(ctx);
@@ -313,12 +435,11 @@ app.post("/api/evaluate", async (req: any, res: any) => {
     await writeFile(mdPath, markdown, "utf-8");
     await writeFile(jsonPath, JSON.stringify(artifact, null, 2), "utf-8");
 
-    // --- 8. Respond ---
+    // --- 6. Respond ---
     return res.status(200).json({
-      gateBlocked: false,
       classification: suggestedClassification,
       classificationAcknowledged,
-      redactionReport,
+      review: { reviewerName, acknowledgedAt, manualRedactionCount },
       frameworkVersion: framework.version,
       frameworkSource,
       mock: useMock,

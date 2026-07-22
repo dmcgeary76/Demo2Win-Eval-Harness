@@ -58,6 +58,18 @@ export interface ReportContext {
   evaluatedAt?: string;
   /** Whether the classification human-review gate was explicitly acknowledged. */
   classificationAcknowledged?: boolean;
+  /**
+   * Human-review record from the web UI's manual-redaction step. Present only
+   * on web runs (the CLI path leaves this undefined). Carries the reviewer's
+   * name, when they acknowledged the redaction was adequate, and how many manual
+   * redactions they applied on top of the automated pass. PII-free by
+   * construction (a name/initials the reviewer typed about themselves + a count).
+   */
+  review?: {
+    reviewerName: string;
+    acknowledgedAt?: string;
+    manualRedactionCount: number;
+  };
 }
 
 // ============================================================================
@@ -239,6 +251,16 @@ export function renderMarkdownReport(ctx: ReportContext): string {
       consistency ? consistency.cleanRuns : result.runs.filter((r) => r.ok).length
     } clean |`
   );
+  if (ctx.review) {
+    lines.push(
+      `| **Reviewed & approved by** | ${ctx.review.reviewerName}${
+        ctx.review.acknowledgedAt ? ` (${ctx.review.acknowledgedAt})` : ""
+      } |`
+    );
+    lines.push(
+      `| **Manual redactions** | ${ctx.review.manualRedactionCount} applied on top of the automated pass |`
+    );
+  }
   lines.push(
     `| **Data classification** | ${classification.suggestedClass}${
       classification.requiresHumanReview
@@ -346,6 +368,12 @@ export interface JsonArtifact {
     frameworkSource: "mcp" | "snapshot";
     classification: SuggestedClassification;
     classificationAcknowledged: boolean;
+    /** Human-review record from the web manual-redaction step (web runs only). */
+    review?: {
+      reviewerName: string;
+      acknowledgedAt?: string;
+      manualRedactionCount: number;
+    };
   };
   runConfig: RunEvalResult["config"];
   /** The consolidated (mean-subscore, recomputed-rollup) evaluation, or null. */
@@ -389,6 +417,17 @@ export function buildJsonArtifact(ctx: ReportContext): JsonArtifact {
       frameworkSource: ctx.frameworkSource,
       classification,
       classificationAcknowledged: ctx.classificationAcknowledged ?? false,
+      ...(ctx.review
+        ? {
+            review: {
+              reviewerName: ctx.review.reviewerName,
+              ...(ctx.review.acknowledgedAt !== undefined
+                ? { acknowledgedAt: ctx.review.acknowledgedAt }
+                : {}),
+              manualRedactionCount: ctx.review.manualRedactionCount,
+            },
+          }
+        : {}),
     },
     runConfig: result.config,
     consolidated: result.consolidated,

@@ -291,3 +291,80 @@ choice + one-line rationale.
   to `package.json` dependencies and run a real `npm install` on the target
   machine** so the harness is reproducible there; the Phase 5 "clean tsc" claim
   must have relied on a `node_modules` state that happened to include it.
+
+## Phase 6 — Embedded manual-redaction review step (web two-step flow)
+
+- **Server is the single source of truth for the automated pass; the browser
+  does no redaction mirror.** New `POST /api/redact` runs the REAL
+  `redact(rawText)` and `extractSignals(rawText, windows)` server-side and
+  returns `{ redactedText, suggestedClassification, signals, report }`. Unlike
+  the framework's `file://` redaction tool (which hand-ports `redact.ts`/
+  `classify.ts` into JS because it has no server), this harness has a server, so
+  the client only does pure client-side text substitution for MANUAL redactions
+  on the already-redacted text. No JS mirror of the detection logic exists to
+  drift out of sync.
+- **Raw transcript never leaves `/api/redact`.** The raw text is read only inside
+  that handler; the response carries the redacted text, PII-free findings, the
+  suggested classification, and numbers/booleans/enum-only signals. Signals are
+  extracted from the RAW transcript by design (matches `build-input.ts`), and
+  they are safe to return because every field is a number/boolean/enum
+  (`ownership.verdict` is the only string, an enum, not transcript text).
+- **`/api/redact` also returns `report` (the PII-free findings) though the brief
+  only named three fields.** The review screen renders the findings grid from it,
+  and it contains only categories/placeholders/counts — no PII — so returning it
+  is safe and avoids a second call. Reasonable-default addition.
+- **`/api/evaluate` refactored to the pre-redacted model; the human-review gate
+  is enforced SERVER-SIDE and replaces `forceClassificationAck`.** New body:
+  `{ transcript (already redacted), signals, classification?, partner, dealStage,
+  duration?, gongLink?, notes?, runs?, model?, temperature?, mock?, review:
+  { reviewerName, acknowledgedAt, manualRedactionCount } }`. It builds the
+  `EvaluationInput` directly (`{ transcript, metadata, signals }`) → `runEval` →
+  render → write, and NEVER calls `redact()` again. A non-empty
+  `review.reviewerName` AND a non-empty `review.acknowledgedAt` are REQUIRED — a
+  missing/blank either returns HTTP 400 (`error: "human review required"`) with
+  no prompt built and no model call. The old `forceClassificationAck` boolean and
+  the `gateBlocked` response shape are gone from the web path.
+- **`classification` is passed through from `/api/redact` into `/api/evaluate`
+  (optional) rather than recomputed.** The redact endpoint already computed the
+  suggested classification; the client holds it (PII-free) and sends it back so
+  the report header is accurate without exporting `classify()` or re-deriving it.
+  If the client omits it, the server synthesizes an "Unknown/Needs Review +
+  requiresHumanReview" record noting a human approved the redacted text. The
+  classification reflects the AUTOMATED pass; manual redactions only make the
+  text safer, and the real control is the human approval gate, so we do not
+  recompute classification after manual edits (that would require porting the
+  `classify()` mirror we deliberately avoided).
+- **CLI is untouched and still uses the auto-redaction path.** `cli.ts` still
+  calls `buildEvaluationInput` + `--force-classification-ack`; only the WEB
+  evaluate path changed. Verified: clean `tsc`, and a `--mock` CLI run still
+  produces the report (2/2 clean, classification gate honored).
+- **`ReportContext.review` added (optional).** `report.ts` gained an optional
+  `review: { reviewerName, acknowledgedAt?, manualRedactionCount }` on
+  `ReportContext` and the JSON artifact `context`. The markdown header now emits
+  "Reviewed & approved by" and "Manual redactions" rows when present. CLI runs
+  leave it undefined (no rows), so the CLI report is unchanged.
+- **Manual redaction operates on the plain-text string, not the highlighted
+  HTML.** Client keeps `currentWorkingText` (the live redacted string) and
+  mutates it; highlights are re-derived after each edit by regex. "Redact just
+  this" uses character offsets computed within the preview's `textContent`
+  (which equals `currentWorkingText`, since placeholder marks wrap tokens that
+  ARE part of that string) → a new unique `[MANUAL_n]`. "Redact all matching"
+  uses a word-boundary, case-insensitive literal regex → one shared `[MANUAL_n]`
+  for repeat selections of the same string. Selections inside an existing
+  `<mark>` (any placeholder) are refused, so placeholders can't be corrupted.
+  Verified in a SCRATCH unit test against the redacted sample: sequential
+  `[MANUAL_1]/[MANUAL_2]`, all pre-existing placeholders intact, no bracket
+  corruption.
+- **Highlight regex is the broad bracketed-token shape** `\[[A-Za-z][\w-]*\]`
+  (blue), with `\[MANUAL_\d+\]` wrapped amber first and skipped by the general
+  pass — matches the framework tool's updated regex so role/title placeholders
+  like `[Clever-AE]` highlight (the old `[A-Z_]+_\d+` shape missed them).
+- **Audit log JSON never contains transcript text or matched strings.** Seeded
+  with a timestamped automated-pass summary (classification + findings:
+  category/placeholder/occurrences), one entry per manual action
+  (action/placeholder/occurrences only), and an `approved_for_evaluation` entry
+  with the reviewer name on approve. Downloadable as `redaction-audit.json`.
+- **Any manual edit re-clears the confirmation checkbox** (re-confirm against the
+  latest state), and **"Approve & evaluate" is disabled until reviewer name is
+  filled AND the checkbox is checked** — mirrors the framework tool's gate copy
+  and intent, now backed by the server-side check.

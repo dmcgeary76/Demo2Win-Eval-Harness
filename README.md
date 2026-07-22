@@ -209,25 +209,66 @@ npm run ui          # builds, then serves dist/web/server.js
 ```
 
 It listens on **http://localhost:4317** by default (override with `PORT`). Open
-that URL, paste the Gong transcript, fill in the short form (partner, deal stage,
-duration, Gong link, notes, runs, model, temperature, and optional signal
-windows), and submit. The result renders in-browser — overall score + summary,
-per-category cards with the 1–5 subscore table, evidence, coaching feedback and
-outlier flags, the top strengths / improvements / next-call priorities, and a
-Confidence section — and the same `coaching-report.md` + `evaluation.json`
-artifacts are written to `./eval-reports/<partner-slug>-<ISO-ts>/` (paths shown in
-the page). The raw markdown is available in a collapsible block with a download
-button.
+that URL to a **three-step flow: Paste → Redact & review → Approve & evaluate.**
 
-The web UI reuses the **exact same pipeline** as the CLI, so the two behave
-identically:
+1. **Paste & context.** Paste the Gong transcript and fill in the short form
+   (partner, deal stage, duration, Gong link, notes, runs, model, temperature,
+   and optional signal windows). The primary button is **"Redact & review"** —
+   it does *not* jump straight to scoring.
+2. **Redact & review.** On submit, the server runs the **real** redaction pass
+   (`src/pipeline/redact.ts`) on the raw text and extracts the objective signals
+   from the raw text, then returns the redacted transcript, a suggested data
+   classification, the PII-free findings, and the numbers-only signals. The raw
+   transcript is used only inside that request and is **never returned to the
+   browser or persisted.** The page then shows:
+   - a **classification banner** (suggested class + reasons + a human-review
+     note when required);
+   - a **redacted preview** with automated placeholders highlighted in **blue**
+     (`[Clever-AE]`, `[Client_1]`, `[REDACTED_1]`, `[EMAIL_1]`, …);
+   - **select-to-redact** for anything the automated pass missed. Select any
+     plain (non-highlighted) text and a small menu offers **"Redact just this"**
+     (that one occurrence → a new unique `[MANUAL_n]`) or **"Redact all
+     matching"** (every case-insensitive exact match, transcript-wide → one
+     shared `[MANUAL_n]`). Manual spans render **amber with a small "H" marker**
+     so it's always clear which decisions were the algorithm's vs. a person's.
+     Matching is deliberately literal (no fuzzy/phonetic matching) and you can't
+     redact inside an existing placeholder. A running manual-redaction count is
+     shown.
+   - a **reviewer name** field and a **confirmation checkbox**. Any manual edit
+     re-clears the checkbox, so you always re-confirm against the latest state.
+   - a **"Download audit log (.json)"** button that exports the review record —
+     a timestamped automated-pass summary and each manual action as
+     category/placeholder/count only. It **never** contains the transcript text
+     or any matched string, so it's safe to file as compliance evidence.
+3. **Approve & evaluate.** The **"Approve & evaluate"** button is disabled until
+   a reviewer name is entered **and** the checkbox is checked. On click, the
+   fully-redacted, human-approved text (plus the signals from step 2 and the
+   reviewer record) is scored. The evaluate step does **not** re-run redaction.
+   The result renders in-browser — overall score + summary, per-category cards
+   with the 1–5 subscore table, evidence, coaching feedback and outlier flags,
+   the top strengths / improvements / next-call priorities, and a Confidence
+   section — and the same `coaching-report.md` + `evaluation.json` artifacts are
+   written to `./eval-reports/<partner-slug>-<ISO-ts>/` (paths shown in the
+   page). The reviewer name and manual-redaction count appear in both the
+   markdown header and the JSON artifact. The raw markdown is available in a
+   collapsible block with a download button.
 
-- **Redaction + the data-classification gate apply exactly as in the CLI.**
-  Because a pasted real transcript almost always contains PII, the gate will
-  usually fire on the first submit: the page shows the suggested classification,
-  the reasons, and the redaction findings, plus an **"Acknowledge & proceed"**
-  button that re-submits with the acknowledgement recorded. Nothing is sent to a
-  model until you acknowledge.
+**Improvement over the framework's redaction tool.** The framework repo ships a
+zero-server `file://` redaction page (`redaction-gate/web/index.html`) that has
+to re-implement the whole redaction algorithm as a hand-ported JS mirror. This
+harness has a server, so it runs the **real** `redact.ts` as the single source of
+truth for the automated pass; the browser only does pure client-side text
+substitution for the *manual* redactions, on the already-redacted text. There's
+no JS mirror to keep in sync.
+
+Notes on gating and keys:
+
+- **The human-review gate is mandatory and enforced server-side.** Per Clever's
+  data-classification policy, no transcript reaches a model until a person has
+  reviewed the redacted preview and approved it. `POST /api/evaluate` rejects any
+  request without a non-empty `review.reviewerName` and an acknowledgment
+  (`review.acknowledgedAt`) — no prompt is built and no model is called. This
+  replaces the old `forceClassificationAck` boolean with a real human step.
 - **Real runs need `ANTHROPIC_API_KEY` in the server's environment.** A key is
   **never** accepted over HTTP — only from the server env. The easiest way to
   persist it: copy `.env.example` to `.env` and set your key there. `npm run ui`
@@ -248,10 +289,21 @@ export D2W_FRAMEWORK_MCP_ENTRY="$HOME/Desktop/Projects/demo2win/demo2win-framewo
 PORT=4317 npm run ui
 ```
 
-The `POST /api/evaluate` endpoint accepts a JSON body
-(`{ transcript, partner, dealStage, duration?, gongLink?, notes?, runs?, model?,
-temperature?, mock?, forceClassificationAck?, windows? }`) if you want to script
-against it directly.
+If you want to script against the endpoints directly:
+
+- **`POST /api/redact`** — body `{ transcript (raw), partner?, dealStage?,
+  duration?, windows? }`. Runs the real `redact()` on the raw text and
+  `extractSignals()` on the raw text. Responds `{ redactedText,
+  suggestedClassification, signals, report }`. The raw transcript is used only
+  within the request and is never returned or persisted; `signals` are
+  numbers/booleans/enums only.
+- **`POST /api/evaluate`** — body `{ transcript (already redacted), signals,
+  classification?, partner, dealStage, duration?, gongLink?, notes?, runs?,
+  model?, temperature?, mock?, review: { reviewerName, acknowledgedAt,
+  manualRedactionCount } }`. Does **not** re-run redaction. Requires a non-empty
+  `review.reviewerName` and `review.acknowledgedAt` or it returns a 400 with no
+  model call. Responds with the consolidated result, consistency, rendered
+  markdown, and the saved artifact paths.
 
 ---
 
