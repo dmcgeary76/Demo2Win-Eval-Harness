@@ -1,0 +1,758 @@
+{
+  "_snapshot_meta": {
+    "generatedAt": "2026-07-22T15:54:10.079Z",
+    "source": "demo2win-framework MCP (stdio)"
+  },
+  "version": "1.3.0",
+  "lastUpdated": "2026-07-13",
+  "metadata": {
+    "totalCategories": 7,
+    "scoringScale": "1-5",
+    "overallScoreCalcuation": "Average of all category scores, rounded to 1 decimal",
+    "subscoresCalculation": "Average of all subscores within category, rounded to 1 decimal"
+  },
+  "categories": [
+    {
+      "key": "limbic_opening",
+      "label": "Limbic Opening",
+      "description": "Storytelling or business narrative that creates emotional relevance before product appears",
+      "subscores": [
+        {
+          "key": "specificity",
+          "label": "Specificity",
+          "description": "References buyer by name/role/company/metric from discovery, or generic template?",
+          "definition": {
+            "is": "Names buyer, exact metrics from discovery ('150 hrs/mo'), quotes discovery conversation. Wouldn't work for different buyer.",
+            "isNot": "Generic K-12 pain ('districts deal with...'), no specific numbers, could apply to multiple buyers"
+          },
+          "rubric": {
+            "1": "Completely generic or irrelevant to this buyer; wrong pain addressed",
+            "2": "Mentions generic edtech pain ('integration is hard'); no discovery signals; sounds like template",
+            "3": "Generic K-12 pain ('districts dealing with...'); no specific numbers; could apply to multiple buyers",
+            "4": "Generic to buyer profile ('A district your size...'); approximate numbers; shows discovery awareness",
+            "5": "Names buyer, exact metrics ('150 hrs/mo'), quotes discovery; wouldn't work for different buyer"
+          },
+          "evidenceHints": [
+            "Does opening name the buyer, their role, company, or specific metrics?",
+            "How many discovery signals present? (Names, numbers, quotes)",
+            "Could you deliver this exact opening to a different prospect?"
+          ]
+        },
+        {
+          "key": "emotional_trigger",
+          "label": "Emotional Trigger",
+          "description": "Does it activate limbic engagement (buyer nods, says 'yes that's us')?",
+          "definition": {
+            "is": "Buyer visibly engaged (nods, leans in, says 'yes'); addresses significant pain; frames as opportunity",
+            "isNot": "Buyer unmoved ('yeah, okay...'); pain feels external to their role; tone clinical or manipulative"
+          },
+          "rubric": {
+            "1": "Buyer confused or defensive; wrong trigger activated; manipulative tone",
+            "2": "Buyer seems unmoved; pain feels external to their role; emotional tone missing/clinical",
+            "3": "Pain identified; buyer acknowledges but no heightened engagement; could be surface pain",
+            "4": "Buyer acknowledges pain; engaged tone; pain is departmental/strategic, not trivial",
+            "5": "Buyer visibly engaged (nods, says 'yes that's us'); significant pain addressed; frames as opportunity"
+          },
+          "evidenceHints": [
+            "Quote buyer's response to opening",
+            "What was their body language, tone, follow-up question?",
+            "Did they expand on pain or pivot away?"
+          ]
+        },
+        {
+          "key": "business_relevance",
+          "label": "Business Relevance",
+          "description": "Is it departmental/executive pain, or user convenience?",
+          "definition": {
+            "is": "Executive/departmental impact explicitly stated, linked to KPI/budget/team. 'Which means your team can't focus on...'",
+            "isNot": "User-level convenience ('teachers find it annoying'); no business impact stated or implied"
+          },
+          "rubric": {
+            "1": "Frivolous or irrelevant pain; no business justification",
+            "2": "User-level convenience ('teachers think this is annoying'); no business impact",
+            "3": "Operational pain; business impact implied not stated; would matter to manager",
+            "4": "Operational pain with clear business consequence; would matter to VP/Director",
+            "5": "Executive/departmental impact explicitly stated, linked to KPI/budget/team"
+          },
+          "evidenceHints": [
+            "Does opening explicitly mention impact to a role/team/budget/KPI?",
+            "Is there clear 'because of this pain, X consequence happens'?",
+            "Would an executive care about this pain?"
+          ]
+        },
+        {
+          "key": "brevity",
+          "label": "Brevity & Pacing",
+          "description": "Does it fit 30–90 seconds and sound natural?",
+          "definition": {
+            "is": "45–75 sec, conversational pace, every word earns place, natural pause before 'Show'",
+            "isNot": "Way over time (>2 min) or barely present (<20 sec); confusing/broken pacing"
+          },
+          "rubric": {
+            "1": "Way over time (>2 min) or barely present; confusing pacing",
+            "2": "Exceeds 100 sec or <20 sec; multiple digressions; rushed or sluggish pacing",
+            "3": "30–100 sec; feels slightly long or rushed; some unnecessary setup; uneven pacing",
+            "4": "40–85 sec; mostly tight; 1–2 sentences could be cut; natural pacing",
+            "5": "45–75 sec; conversational pace; every word earns place; clear pause before show"
+          },
+          "evidenceHints": [
+            "Timestamp start and end of limbic opening",
+            "Count sentences; any that could be cut?",
+            "Is pacing natural, rushed, or dragging?"
+          ]
+        },
+        {
+          "key": "bridge",
+          "label": "Demo Bridge",
+          "description": "Clear 'Today I'll show you...' promise linking to Show?",
+          "definition": {
+            "is": "Explicit 'Today I'll show you...' + specific outcome + roadmap. Buyer knows what's coming.",
+            "isNot": "Abrupt/weak transition ('Anyway...'); no outcome statement; buyer left wondering what's next"
+          },
+          "rubric": {
+            "1": "No transition; jumps straight to product; contradicts opening",
+            "2": "Abrupt/weak transition; no outcome statement; buyer left wondering",
+            "3": "Transition exists but generic ('Let me show you the solution'); outcome implied; roadmap missing",
+            "4": "Clear 'Today I'll show you...' statement; outcome stated; good setup for show",
+            "5": "Explicit 'Today I'll show you...' + specific outcome + roadmap set; buyer knows what's coming"
+          },
+          "evidenceHints": [
+            "Quote the transition sentence(s)",
+            "Is outcome specific enough buyer knows what to expect?",
+            "Does it set a roadmap or just say 'let me show you'?"
+          ]
+        },
+        {
+          "key": "consistency",
+          "label": "Internal Consistency",
+          "description": "Does first Tell-Show-Tell solve stated pain? Does demo echo opening?",
+          "definition": {
+            "is": "First TST directly solves opening pain; entire demo echoes opening theme; Value Close reconnects",
+            "isNot": "Opening and demo disconnected; goes on unrelated tangents; buyer thinks 'I thought we were talking about X?'"
+          },
+          "rubric": {
+            "1": "Opening directly contradicted by demo; completely different problem demonstrated",
+            "2": "Opening and demo feel disconnected; goes on tangents; buyer confused about connection",
+            "3": "Opening sets direction; demo mostly follows; 1–2 disconnected points; connection loose but traceable",
+            "4": "Opening strongly aligned with first 1–2 demo points; most points connect; slight digression but recovers",
+            "5": "First TST directly solves pain; entire demo echoes theme; Value Close reconnects to opening"
+          },
+          "evidenceHints": [
+            "Does first Tell-Show-Tell topic directly address limbic opening pain?",
+            "Point out any demo sections that drift from opening theme",
+            "Does Value Close mention the pain or promise stated in opening?"
+          ]
+        }
+      ],
+      "overallRubric": {
+        "1": "Limbic opening missing or harmful. Critical gap in demo structure.",
+        "2": "Limbic opening was weak. Noticeably undermined momentum; early content felt defensive.",
+        "3": "Limbic opening was adequate. Demo succeeded despite opening weaknesses.",
+        "4": "Limbic opening was solid. Good execution with minor refinements possible.",
+        "5": "Limbic opening was expertly crafted. Emotionally primed the room; strong foundation for demo."
+      },
+      "evidenceQuestions": [
+        "Was the opening specific to this buyer, or could it work for anyone?",
+        "Did the buyer show emotional engagement?",
+        "Was the pain addressed at executive/departmental level?",
+        "How long was the opening and did pacing feel natural?",
+        "Was there a clear 'Today I'll show you...' bridge?",
+        "Did the first demo topic directly solve the opening pain?"
+      ],
+      "outlierDetection": {
+        "enabled": true,
+        "threshold": 2,
+        "message": "If any subscore >2 points below overall, highlight as coaching opportunity"
+      }
+    },
+    {
+      "key": "tell_show_tell",
+      "label": "Tell-Show-Tell",
+      "description": "Every topic follows Opening Tell (context) → Show (capability) → Closing Tell (impact). Context precedes product.",
+      "subscores": [
+        {
+          "key": "opening_tell",
+          "label": "Opening Tell",
+          "description": "Before showing the screen, does the presenter set up WHY and tie to discovery?",
+          "definition": {
+            "is": "Explicit context statement: 'Based on what you said about X, let me show you...' Sets up pain or opportunity before product. Tie-in is specific to discovery, not generic.",
+            "isNot": "Feature-first ('Let me show you the reporting dashboard'); generic context ('Most districts like reporting'); no discovery tie-in"
+          },
+          "rubric": {
+            "1": "No context; jumps straight to feature or product.",
+            "2": "Weak or missing context; feature name mentioned before context ('Here's the dashboard'); buyer doesn't know why they're about to see it",
+            "3": "Context present but generic to customer type, not specific discovery ('Districts usually care about...')",
+            "4": "Clear context with discovery tie-in; discovery reference may be paraphrased rather than verbatim",
+            "5": "Explicit context + specific discovery tie-in ('You mentioned needing real-time data on completion rates; let me show you...')"
+          },
+          "evidenceHints": [
+            "What did the presenter say immediately before navigating to this screen?",
+            "Did he reference the buyer's stated pain or goal?",
+            "Did he use a discovery signal (metric, process, complaint) in the setup?",
+            "Can you trace the connection: discovery pain → opening tell → screen shown?"
+          ]
+        },
+        {
+          "key": "show_execution",
+          "label": "Show Execution",
+          "description": "Once the screen is shown, does the presenter navigate with purpose and clarity?",
+          "definition": {
+            "is": "Purposeful navigation; highlights relevant fields/workflows tied to the pain stated in Opening Tell. Shows what matters, not everything. Pacing is natural; screen is legible.",
+            "isNot": "Feature touring (clicking random buttons); showing irrelevant UI; rushing or dragging pacing; unclear what the presenter is trying to show; cognitive overload"
+          },
+          "rubric": {
+            "1": "Feature tour with no purposefulness; incomprehensible flow; buyer lost or disengaged",
+            "2": "Navigation feels lost or rushed; shows multiple irrelevant fields; buyer confused about what matters; pacing is off",
+            "3": "Navigation is functional; shows relevant data; some feature touring or unclear sequencing; buyer has to infer relevance",
+            "4": "Clear navigation; shows relevant features; one or two extra clicks or tangents that don't distract",
+            "5": "Purposeful, step-by-step navigation of relevant fields. Screen shows exactly what solves stated pain. Pacing is natural; buyer can follow."
+          },
+          "evidenceHints": [
+            "Timestamp the show portion; how long was it?",
+            "Did the presenter explain what each field/button does as he clicked?",
+            "Did he show unnecessary screens or get sidetracked?",
+            "Could the buyer clearly see how this solves the stated pain?"
+          ]
+        },
+        {
+          "key": "closing_tell",
+          "label": "Closing Tell",
+          "description": "After showing the screen, does the presenter explicitly state the business impact as a memorable Key Operational Impact (KOI)?",
+          "definition": {
+            "is": "Explicit 'So...' or 'This means...' statement that reconnects screen to Opening Tell pain, compressed into a Key Operational Impact (KOI) of three words or fewer that the buyer could repeat to their boss ('Hours saved weekly,' 'Zero manual errors,' 'Audit-ready, always'). For multi-stakeholder topics, may stack impact across the Value Pyramid: operational → departmental → strategic.",
+            "isNot": "Ending with 'Any questions?' or asking buyer what they think; letting the screen 'speak for itself'; moving to next topic without closure; describing the software ('intuitive,' 'easy,' 'powerful') instead of stating an outcome"
+          },
+          "rubric": {
+            "1": "No closing tell; jumps to next topic or asks 'questions?'",
+            "2": "Minimal or weak closing ('That's the dashboard'); buyer left to infer benefit; may ask buyer what they think instead of stating outcome; describes the software, not the impact",
+            "3": "Outcome implied but not stated; buyer should infer ('Now you can see all enrollments in one place') but the presenter doesn't say impact; no extractable KOI",
+            "4": "Clear outcome statement with an identifiable impact phrase; may reference pain indirectly or paraphrase rather than verbatim; KOI is present but not as tight as 3 words",
+            "5": "Explicit 'So you can...' or 'This means...' that directly solves the Opening Tell pain, with an extractable 3-word-or-fewer KOI ('So your team can spend less time on manual data entry — hours saved weekly'); for multi-stakeholder topics, stacks impact operational → departmental → strategic"
+          },
+          "evidenceHints": [
+            "What did the presenter say immediately after navigating back from the screen?",
+            "Did he explicitly use words like 'So...', 'This means...', 'You can now...'?",
+            "Did he reconnect the feature to the pain or goal stated in Opening Tell?",
+            "Could you extract a Key Operational Impact — three words or fewer — that the buyer would remember and repeat? If not, closing tell is weak.",
+            "For multi-stakeholder calls, did the impact stack across roles (operational → departmental → strategic), or stop at one level?"
+          ]
+        },
+        {
+          "key": "context_placement",
+          "label": "Context Placement",
+          "description": "Does this Tell-Show-Tell topic fit logically in the demo flow?",
+          "definition": {
+            "is": "Topic sequence flows from Limbic Opening. Topics build on each other. Placement supports the overall demo narrative. Topic doesn't contradict or undermine earlier promises.",
+            "isNot": "Random topic order; tangent that contradicts Limbic Opening; topic feels forced or out of place; disrupts narrative momentum"
+          },
+          "rubric": {
+            "1": "Topic is tangential or contradicts Limbic Opening; placement is random; narrative is broken",
+            "2": "Topic feels somewhat disconnected from Limbic Opening or prior topics; transitions are weak; narrative is fragmented",
+            "3": "Topic is relevant but placement is slightly awkward; transitions could be clearer; narrative doesn't break, but feels disjointed in places",
+            "4": "Topic is relevant to Limbic Opening and flows logically; maybe one transition could be smoother; narrative is mostly coherent",
+            "5": "Topic directly addresses pain from Limbic Opening; flows naturally from prior topics; builds narrative momentum; buyer sees coherent 'story'"
+          },
+          "evidenceHints": [
+            "Reread the Limbic Opening. Does this topic directly address the pain mentioned?",
+            "Is this the first time this topic appears, or was it mentioned earlier?",
+            "Do the transitions feel natural ('Now let's look at...') or forced?",
+            "If you removed this topic, would the demo still make sense? Is it essential?"
+          ]
+        }
+      ],
+      "overallRubric": {
+        "1": "Tell-Show-Tell is absent or broken. Demo is feature-driven, not narrative-driven.",
+        "2": "Tell-Show-Tell is weak. Many topics lack opening context or closing impact. Feature touring is present.",
+        "3": "Tell-Show-Tell is inconsistently applied. Some topics are well-structured, others break discipline.",
+        "4": "Tell-Show-Tell is generally present and functional. One or two topics could have stronger structure.",
+        "5": "Tell-Show-Tell discipline is strong. Every topic has context, purposeful show, and outcome. Demo flows narratively."
+      },
+      "evidenceQuestions": [
+        "For each topic shown, can you identify a clear Opening Tell, Show, and Closing Tell?",
+        "Does the presenter connect each topic back to discovery or Limbic Opening pain?",
+        "Is the pacing of each show segment natural and purposeful, or rushed/tangential?",
+        "For each topic, does the presenter explicitly state the business outcome, or leave it to inference?",
+        "Do the topics flow in a logical sequence, or feel like a random feature tour?",
+        "Are there any topics that contradict or undermine the Limbic Opening?",
+        "Is the demo narrative coherent? Could you summarize the 'story' in one sentence?"
+      ],
+      "outlierDetection": {
+        "enabled": true,
+        "threshold": 2,
+        "message": "If any subscore >2 points below overall, highlight as coaching opportunity (e.g., strong Opening Tell but weak Show Execution suggests the presenter sets up well but doesn't execute clean demos)"
+      }
+    },
+    {
+      "key": "value_close",
+      "label": "Value Close",
+      "description": "Reconnect to strategic outcome and clarify business impact, tied to the buyer's KPI/team/budget. (Commitment/next-step is evaluated separately under Defined Next Step.)",
+      "subscores": [
+        {
+          "key": "strategic_outcome",
+          "label": "Strategic Outcome Restated",
+          "description": "Does the presenter restate the strategic outcome promised in the Limbic Opening?",
+          "definition": {
+            "is": "Explicitly revisits the core business outcome from Limbic Opening. 'Remember when you said you needed to X? That's exactly what we've been showing you.' Feels like full-circle closure on original promise made.",
+            "isNot": "Ignores opening promise; ends with generic 'we've shown you our product'; no explicit callback to discovery or Limbic Opening; treated as two separate conversations"
+          },
+          "rubric": {
+            "1": "No outcome restatement; demo ends abruptly with feature summary or 'any questions?'; buyer thinking 'Nice product but I'm not sure how it solves my problem'",
+            "2": "Weak or missing callback; buyer may feel disconnection between opening promise and closing summary; closure feels incomplete",
+            "3": "Generic outcome statement ('We've covered a lot today'); indirectly tied back to Limbic Opening; closure is implied rather than explicit",
+            "4": "Clear reconnection to strategic outcome; may paraphrase the original problem statement; closure is evident and satisfying",
+            "5": "Direct, specific callback to Limbic Opening pain/goal. 'So that X problem you mentioned at the start — the one costing your team Y time per week? Here's exactly how Clever solves it.' Buyer feels the demo was purpose-built for them."
+          },
+          "evidenceHints": [
+            "What specific pain or goal did the presenter state in the Limbic Opening?",
+            "At the close, did he explicitly say how the demo addressed that exact pain?",
+            "Can you trace a clear arc: Limbic Opening → Demo Topics → Value Close outcome?",
+            "Does the buyer feel 'Perfect, that's exactly what we discussed' or 'Okay, nice product'?"
+          ]
+        },
+        {
+          "key": "business_impact",
+          "label": "Business Impact Clarity",
+          "description": "Does the presenter explicitly quantify or qualify the business impact in the buyer's language, compressed into a Key Departmental Impact (KDI)?",
+          "definition": {
+            "is": "Ties solution directly to buyer's business metric or departmental outcome, compressed into a Key Departmental Impact (KDI) — a single elevated phrase the most senior person in the room could repeat to their own boss. Examples: 'Your IT team saves 20 hours/week,' 'Teachers spend 15 min less per roster check,' 'You can run one more district-level training per quarter with freed-up staff time.' Uses buyer's language (cost, team capacity, KPI), not product language.",
+            "isNot": "Generic benefit statements ('easier to use,' 'saves time'); no specific number or metric; uses feature language ('integrates with SIS'); buyer must infer business value; no single takeaway phrase a senior stakeholder could repeat upward"
+          },
+          "rubric": {
+            "1": "No business impact stated; ends with feature summary ('It has reporting, analytics, and single sign-on') with no connection to business outcome",
+            "2": "Weak impact statement; mostly product benefits ('easier to manage'); implies business value without making it explicit; buyer thinking 'Okay, but what does that mean for MY budget?'",
+            "3": "Business impact mentioned but somewhat generic; doesn't directly connect to buyer's stated KPI or team constraint; buyer has to do some translation; no extractable KDI",
+            "4": "Clear departmental or operational impact; uses buyer's language (budget, efficiency, team headcount); may be qualified rather than quantified ('Your IT team will spend significantly less time on provisioning'); KDI is present but not as tight as a single repeatable phrase",
+            "5": "Specific, quantified business impact directly tied to buyer's world, with an extractable KDI. 'That cuts your administrative burden by 40%, which means your four-person central team can focus on strategic initiatives instead of manual account management. In K-12 terms, that's one less person you need to hire this year.' (KDI: 'one less hire this year.')"
+          },
+          "evidenceHints": [
+            "What business metric or team goal was mentioned in discovery (hours saved, headcount, cost, compliance, student outcome)?",
+            "Did the presenter reconnect that metric to the demo at the close?",
+            "Extract the exact business impact statement. Is it specific to THIS buyer's situation or could you use it for any customer?",
+            "Is the language the buyer's (budget, team capacity, district goals) or the product's (features, integrations)?",
+            "Could you extract a Key Departmental Impact — a single elevated phrase — that the most senior person in the room would repeat upward in their own organization? If not, business impact is weak."
+          ]
+        }
+      ],
+      "overallRubric": {
+        "1": "Value close is missing. Demo ends abruptly or with generic feature summary; no outcome restatement, no impact stated.",
+        "2": "Value close is weak. Missing one or both elements; demo trails off; buyer unclear on the strategic connection.",
+        "3": "Value close is adequate. Elements present but execution is uneven; some restating of outcome, but impact isn't fully quantified.",
+        "4": "Value close is strong. Both elements present; outcome restated and impact clear. Minor refinements possible.",
+        "5": "Value close is powerful and complete. Explicitly restates the strategic outcome and articulates quantified business impact in the buyer's language, compressed into an extractable Key Departmental Impact (KDI). Buyer feels the demo was purposeful and leaves knowing exactly what it means for them. (See Defined Next Step for whether a commitment was also secured.)"
+      },
+      "evidenceQuestions": [
+        "Does the presenter explicitly restate the specific business problem from the opening?",
+        "Is business impact quantified or qualified (with numbers, metrics, or team/budget language)?",
+        "Can you extract a Key Departmental Impact (KDI) — a single elevated phrase the most senior stakeholder in the room would repeat to their own boss?",
+        "Could you summarize the value close in two sentences? If not, it was unclear.",
+        "Would a different buyer type (IT director vs. superintendent) have understood the value differently?"
+      ],
+      "outlierDetection": {
+        "enabled": true,
+        "threshold": 2,
+        "message": "If any subscore >2 points below overall, highlight as coaching opportunity (e.g., strong Strategic Outcome but weak Business Impact Clarity suggests the presenter connects to opening but fails to quantify impact)"
+      }
+    },
+    {
+      "key": "defined_next_step",
+      "label": "Defined Next Step",
+      "description": "Ends the call with a specific, seller-owned action, tied to a firm date/time, that the buyer explicitly confirms.",
+      "subscores": [
+        {
+          "key": "action_specificity",
+          "label": "Action Specificity",
+          "description": "Does the presenter name a concrete, specific next action rather than a vague or open-ended one?",
+          "definition": {
+            "is": "Names an exact deliverable or action: 'I'll send a proposal,' 'I'll schedule an implementation kickoff call,' 'I'll connect you with our K-12 specialist to scope onboarding.' The buyer knows precisely what happens next.",
+            "isNot": "Vague or generic: 'Let's figure out next steps,' 'We can talk more,' 'I'll follow up.' No concrete action is named — the buyer can't picture what actually happens next."
+          },
+          "rubric": {
+            "1": "No action is named at all; the close ends without any stated next step.",
+            "2": "Only a category of action is implied ('there's a process for this'), with no concrete deliverable named.",
+            "3": "An action is mentioned but stays abstract ('We'll put something together'); buyer would need to ask a follow-up question to know what's actually coming.",
+            "4": "A clear action is named, though slightly general ('I'll get you some information on implementation'); buyer understands the gist but not the exact deliverable.",
+            "5": "A single, precise, named action: 'I'll send a proposal with implementation timeline and pricing.' The buyer could repeat exactly what happens next without paraphrasing."
+          },
+          "evidenceHints": [
+            "What is the literal next deliverable or action the presenter named — a proposal, a call, an introduction, a document?",
+            "Could the buyer repeat the exact next action back accurately, or would they have to guess?",
+            "Is the action a specific noun (a proposal, a kickoff call) or a vague verb phrase (follow up, stay in touch)?"
+          ]
+        },
+        {
+          "key": "ownership",
+          "label": "Ownership & Active Voice",
+          "description": "Is the next step explicitly owned — by the presenter or a named colleague — and stated in active voice, rather than left for the buyer to initiate?",
+          "definition": {
+            "is": "Active voice, explicit owner: 'I will do X,' or 'I'll have [named role/person] reach out to do X.' Responsibility for the next move sits clearly with the seller's side.",
+            "isNot": "Passive voice or buyer-owned: 'Let us know if you want to move forward,' 'Feel free to reach out,' 'You can always call us if you have questions.' The burden of initiating falls on the buyer by default."
+          },
+          "rubric": {
+            "1": "Entirely passive/buyer-owned; the seller states no commitment to act at all.",
+            "2": "Mostly passive; the ask leans on the buyer to act first ('Let us know when you're ready'), even if a seller-side action is loosely mentioned.",
+            "3": "Ownership is implied but not stated outright; phrasing mixes active and passive ('We'll get something over, and you can let us know').",
+            "4": "Ownership is clear but slightly less direct ('Someone from our team will follow up' without naming who); still active voice, still seller-initiated.",
+            "5": "Explicit first-person or named-owner commitment in active voice: 'I will send you...' or 'I'll have Maria, our implementation lead, reach out...' No ambiguity about who acts next."
+          },
+          "evidenceHints": [
+            "Is the sentence structured as 'I will...' (active) or 'Let us know...' / 'Feel free to...' (passive)?",
+            "If a specific person other than the presenter is the owner, are they named by name or role?",
+            "Who does the transcript suggest has to act first for the deal to move — the presenter's side, or the buyer?"
+          ]
+        },
+        {
+          "key": "timeline_confirmation",
+          "label": "Timeline & Confirmation",
+          "description": "Is there a specific date or time attached to the next step, and did the buyer explicitly confirm or agree to it before the call ended?",
+          "definition": {
+            "is": "A specific date/time is stated ('by end of day Friday,' 'Tuesday at 2pm'), and the buyer verbally agrees or confirms availability before the call ends.",
+            "isNot": "Vague timing ('soon,' 'sometime next week,' 'in the near future') and/or no buyer acknowledgment — the proposed timeline is left hanging, unconfirmed."
+          },
+          "rubric": {
+            "1": "No timing mentioned at all; next step (if any) is entirely open-ended with no date attached.",
+            "2": "Timing is vague ('soon,' 'shortly') and unconfirmed; buyer has no clear sense of when to expect anything.",
+            "3": "A timeframe is given but it's approximate ('later this week,' 'early next week') rather than a specific day/time; no explicit buyer confirmation either way.",
+            "4": "Specific date/time proposed; buyer's confirmation is implied by tone/context but not explicitly stated word-for-word.",
+            "5": "Specific date/time proposed AND buyer explicitly confirms ('Does Tuesday at 2pm work?' / 'Yes, that works.'). Both sides leave the call with the same understanding of when the next thing happens."
+          },
+          "evidenceHints": [
+            "Is there an actual day/date/time mentioned, or only a relative qualifier like 'soon'?",
+            "Did the buyer say something back that confirms agreement (a 'yes,' a calendar check, a specific counter-time), or did the call move on without acknowledgment?",
+            "If you removed the timeline from this close, would the buyer feel differently about when to expect action?"
+          ]
+        }
+      ],
+      "overallRubric": {
+        "1": "Defined Next Step is missing. The call ends without any next action, owner, or timeline — effectively an 'any questions?' close.",
+        "2": "Defined Next Step is weak. Multiple elements are missing or passive; the buyer is left with only a general sense that 'something will happen' rather than a concrete plan.",
+        "3": "Defined Next Step is adequate but incomplete. At least one element (action, ownership, or timeline) is vague or unconfirmed, leaving some ambiguity about what happens next.",
+        "4": "Defined Next Step is strong. All three elements present — action, ownership, timeline — with only minor vagueness in one dimension.",
+        "5": "Defined Next Step is complete and specific. A precise action is named, owned in active voice by the presenter or a named colleague, tied to a firm date/time, and confirmed by the buyer before the call ends. The buyer leaves knowing exactly what happens, who does it, and when."
+      },
+      "evidenceQuestions": [
+        "What is the literal next action named at the end of the call?",
+        "Who owns that action — the presenter, a named colleague, or the buyer by default?",
+        "Is there a specific date/time attached, and did the buyer confirm it?",
+        "Could you write down, from the transcript alone, exactly what happens next and when — without inferring or guessing?",
+        "If this call ended in 'no decision,' would the transcript show a missed or vague next step as a likely contributing factor?"
+      ],
+      "outlierDetection": {
+        "enabled": true,
+        "threshold": 2,
+        "message": "If any subscore >2 points below overall, highlight as coaching opportunity (e.g., strong Action Specificity but weak Timeline & Confirmation suggests the presenter proposes a good next step but never locks down when it happens; or strong Ownership but weak Action Specificity suggests the presenter commits to doing 'something' without naming exactly what)"
+      }
+    },
+    {
+      "key": "discovery_on_the_fly",
+      "label": "Discovery on the Fly",
+      "description": "At call start, confirm buyer's objectives — naming and closing any 'underknown' gaps in secondhand discovery. Mid-demo, ask clarifying questions using the CDIM (Current, Desired, Impact, Metric) sequence, narrowing to just enough before showing. Immediately feed findings into next topic selection.",
+      "subscores": [
+        {
+          "key": "objectives_confirmation",
+          "label": "Objectives Confirmation",
+          "description": "Does the presenter explicitly confirm what the buyer wants to achieve in THIS call before diving into demo?",
+          "definition": {
+            "is": "At call start (first 2-3 min), the presenter asks open-ended question: 'What are the top 3 things you want to walk away understanding?' or 'If this is successful, what does that look like?' Buyer states priorities. The presenter acknowledges and commits to covering them. Where discovery is secondhand (an AE's notes, one sponsor's list), the presenter explicitly names the information as potentially incomplete — 'underknown,' in 2Win! Global's terminology — rather than treating it as complete, e.g. 'Based on what [AE] shared, it sounds like X and Y matter most — did I get that right, or has anything shifted?'",
+            "isNot": "The presenter assumes objectives based on prior discovery; doesn't ask buyer what they want TODAY; launches straight into demo agenda without buyer input; treats call as pre-planned regardless of buyer's actual priorities; presents secondhand or partial discovery notes as if they were confirmed, complete information ('underknown' treated as known)"
+          },
+          "rubric": {
+            "1": "Objectives not addressed at all; demo is purely feature-based, no buyer input on priorities",
+            "2": "No explicit objectives confirmation; the presenter assumes what buyer cares about; launches into demo without checking; call is entirely agenda-driven",
+            "3": "The presenter touches on objectives but doesn't explicitly confirm; assumes based on prior discovery; doesn't ask buyer to prioritize for TODAY; call proceeds mostly on the presenter's pre-planned agenda",
+            "4": "The presenter confirms objectives early; phrased differently but same intent ('What's most important to you right now?'); buyer's priorities are clear and the presenter acknowledges them",
+            "5": "Explicit objectives confirmation at call start. 'What would success look like for you in the next 30 minutes?' Buyer states 2-3 priorities clearly. The presenter: 'Got it. Here's the plan: I'll show you X, Y, and Z.' If discovery is secondhand, the presenter names the source and checks it rather than assuming it's complete ('I've only got secondhand notes saying X — is that still accurate?'). In multi-stakeholder calls, each distinct stakeholder's priority is individually surfaced, not just the sponsor's. Buyer feels heard and call is guided by their needs."
+          },
+          "evidenceHints": [
+            "In the first 2-3 minutes, did the presenter ask what the buyer wanted to achieve?",
+            "What exact question did he ask? Is it open-ended (buyer states priorities) or closed (the presenter confirms assumptions)?",
+            "Did the buyer state their top 1-3 things, or did the presenter assume?",
+            "Did the presenter explicitly say 'I'll focus on X, Y, Z based on what you said'?",
+            "If the presenter was working from secondhand discovery (AE notes, a requirements list), did he name that explicitly and check it, or present it as settled fact?",
+            "In a multi-stakeholder call, did every named stakeholder get their own priority surfaced, or only the meeting organizer/sponsor's?"
+          ]
+        },
+        {
+          "key": "clarifying_questions",
+          "label": "Clarifying Questions",
+          "description": "During demo, does the presenter pause to ask clarifying questions about HOW the buyer would use features?",
+          "definition": {
+            "is": "Mid-demo, the presenter pauses and asks real-time discovery questions tied to execution, not just features. Ideally these follow (even loosely) 2Win! Global's CDIM sequence — Current ('How do you handle this today?'), Desired ('So ideally this would just happen automatically?'), Impact ('What would that free your team up to do?'), Metric ('Is that something you track?') — rather than a single flat question. Questions are phrased as 'leading open-ended' (stating a point of view drawn from experience, then inviting the buyer's answer, e.g. 'Districts your size usually find X is the bigger issue — is that true for you?') rather than a bare open question or a closed yes/no. These are natural follow-ups, not from a checklist.",
+            "isNot": "Demo is a monologue; the presenter doesn't pause for clarifying questions; assumes buyer's use case; never asks about context or who will actually use the tool; no buyer input during demo; questions are closed-ended (yes/no) or so broad and unfocused they invite an unrelated tangent"
+          },
+          "rubric": {
+            "1": "No clarifying questions; pure feature tour; no buyer voice during demo",
+            "2": "The presenter asks minimal questions; mostly feature-driven monologue; assumes buyer's use case; questions are rhetorical or absent",
+            "3": "The presenter asks 1–2 clarifying questions; mostly feature-driven demo with occasional genuine pause for buyer context; questions are somewhat scripted-sounding",
+            "4": "The presenter asks 2+ clarifying questions; they're contextual and guide demo direction; conversation feels collaborative, not one-way",
+            "5": "The presenter asks 3+ clarifying questions during demo that are clearly tied to buyer context ('Who's the primary user?' 'Is this a weekly task or daily?' 'Does your IT team already manage X manually?'), at least some following the CDIM sequence (Current → Desired → Impact → Metric) rather than stopping at a single surface-level question. Questions feel natural and are phrased as leading open-ended, not scripted or closed. Questions directly shape what the presenter shows next."
+          },
+          "evidenceHints": [
+            "How many times did the presenter pause and ask a genuine question (not rhetorical)?",
+            "Do questions ask about buyer's process/role ('Who would use this?' 'How often?' 'Does X apply to you?') or just confirm understanding?",
+            "Can any question be mapped to a CDIM pillar (Current, Desired, Impact, Metric), or does questioning stop after Current/Desired without reaching Impact or Metric?",
+            "Are questions phrased as leading open-ended (a point of view stated, then the floor opened) rather than flat-open or closed-ended?",
+            "Did buyer's answers actually inform what the presenter showed next, or was demo pre-planned regardless?",
+            "Do questions sound natural and curious, or scripted?"
+          ]
+        },
+        {
+          "key": "findings_fed_forward",
+          "label": "Findings Fed Forward",
+          "description": "When the presenter learns something from a clarifying question, does he immediately use that insight to guide the next topic?",
+          "definition": {
+            "is": "The presenter learns insight from question (e.g., 'We need this weekly'), then immediately pivots demo: 'Oh, so you need this weekly — let me show you how to automate that so your team doesn't have to do it manually every week.' Discovery shapes demo in real time. If buyer says 'our IT team manages this,' the presenter emphasizes IT-friendly features next. If buyer says 'teachers use it,' the presenter pivots to classroom features. The presenter also demonstrates 'narrowing' (2Win! Global's term) — recognizing when enough has been learned to scope the next Show and transitioning promptly, rather than continuing to mine a topic for more detail once it's clear what to show.",
+            "isNot": "The presenter asks questions but ignores answers; demo proceeds on original track regardless; findings aren't integrated; question felt like a box to check, not a lever that shapes the conversation; alternatively, the presenter keeps asking follow-up questions well past the point of having enough to act on (failure to narrow), delaying the Show and risking an interrogation dynamic"
+          },
+          "rubric": {
+            "1": "Discovery questions, if present, are entirely disconnected from demo; no adaptation whatsoever",
+            "2": "The presenter asks questions but doesn't obviously adjust demo based on answers; feels like questions were asked but not acted on",
+            "3": "The presenter learns some insights; adjusts demo occasionally; mostly pre-planned demo with minor pivots based on what buyer said",
+            "4": "The presenter learns insights and adjusts demo based on findings; adjustments are clear and organic; natural transitions like 'Based on what you said...'",
+            "5": "The presenter learns 2+ insights from clarifying questions and explicitly feeds them forward. 'Since you said your IT team is stretched, let me show you how this minimizes their workload.' or 'You mentioned teachers need this for roster checks — this automates that workflow.' Findings directly shape sequence and emphasis. The presenter narrows cleanly — stops questioning once there's enough to scope the next Show, rather than continuing to probe."
+          },
+          "evidenceHints": [
+            "List the clarifying questions the presenter asked and the buyer's answers.",
+            "For each answer, did the presenter's next topic address that finding?",
+            "Does the presenter explicitly say 'Based on what you said...' or 'Since you mentioned...'?",
+            "If the presenter had asked different questions with different answers, would the demo have been different? If yes, findings were fed forward.",
+            "Did the presenter narrow appropriately — transition to the Show once there was enough to scope it — or let any single discovery exchange run long (roughly 5+ minutes) without moving on?"
+          ]
+        }
+      ],
+      "overallRubric": {
+        "1": "Discovery on the fly is absent. Pure monologue; no real-time discovery; no adaptation; demo same for all buyer types.",
+        "2": "Discovery on the fly is weak. Few clarifying questions; findings aren't integrated; demo is agenda-driven, not buyer-driven.",
+        "3": "Discovery on the fly is minimal. Limited clarification; mostly assumes buyer's needs; demo is mostly pre-planned with minor adjustments.",
+        "4": "Discovery on the fly is present and functional. Objectives confirmed; clarifying questions asked; findings mostly integrated. Some transitions could be smoother.",
+        "5": "Discovery on the fly is strong and natural. Call opens with explicit objectives confirmation, naming any underknown/secondhand gaps rather than assuming they're complete. The presenter asks 2–3 clarifying questions mid-demo, following the CDIM sequence where useful, that feel conversational. Findings directly shape what's shown next, and the presenter narrows cleanly instead of over-questioning. Conversation feels buyer-driven, not seller-driven. Talk-to-listen ratio favors buyer voice."
+      },
+      "evidenceQuestions": [
+        "Did the presenter confirm the buyer's call objectives at the start, or assume them? Did he name any underknown/secondhand information gaps explicitly?",
+        "How many clarifying questions did the presenter ask during the demo? (Target: 2–3) Do any follow the CDIM sequence (Current, Desired, Impact, Metric)?",
+        "What insights did the presenter uncover from clarifying questions?",
+        "Did the presenter use those insights to adjust the demo sequence, or proceed as planned?",
+        "Did the presenter narrow appropriately — stop questioning once there was enough to act on — or let discovery run long on any single topic?",
+        "What was the talk-to-listen ratio? Did the presenter talk more than 50% of the call?",
+        "Does the demo feel conversational and buyer-driven, or presenter-driven?"
+      ],
+      "outlierDetection": {
+        "enabled": true,
+        "threshold": 2,
+        "message": "If any subscore >2 points below overall, highlight as coaching opportunity (e.g., strong Objectives Confirmation but weak Findings Fed Forward suggests the presenter confirms priorities but doesn't adapt; or strong Clarifying Questions but weak Findings Fed Forward suggests the presenter asks but doesn't act on answers)"
+      }
+    },
+    {
+      "key": "value_pyramid",
+      "label": "Value Pyramid",
+      "description": "Matches the altitude of value language (operational, departmental, strategic) to who's actually in the room, consistently across the call, including deliberate handling when multiple altitudes are present at once.",
+      "subscores": [
+        {
+          "key": "audience_altitude_mapping",
+          "label": "Audience-Altitude Mapping",
+          "description": "Does the presenter show evidence of correctly reading who's in the room and pitching accordingly, using discovery signals rather than a generic pitch?",
+          "definition": {
+            "is": "Explicit or clearly inferable acknowledgment of who's on the call and what altitude they operate at — e.g., naming a role and tailoring language to it ('since you're managing the rollout across all your schools, here's what this means for your team's workload'), or visibly choosing topic emphasis based on discovery-surfaced roles/metrics (questions asked, metrics mentioned, decision role).",
+            "isNot": "A generic pitch delivered identically regardless of who's present; features explained the same way to a teacher and a superintendent on the same call; no acknowledgment anywhere in the transcript of differing attendee roles or priorities."
+          },
+          "rubric": {
+            "1": "No evidence the presenter registered who was in the room at an altitude level at all — pure feature narration with zero role-awareness.",
+            "2": "Almost no acknowledgment of differing attendee roles; pitch reads as the same regardless of audience, though the presenter does at least know names/titles from introductions.",
+            "3": "Some acknowledgment of audience exists (e.g., addresses one attendee by role once) but it's inconsistent — several topics proceed as a generic pitch with no visible altitude targeting.",
+            "4": "Clear evidence of audience awareness (references a specific role's priorities at least once per major topic) but mapping isn't stated as explicitly upfront; a careful observer can tell the presenter knows who's in the room.",
+            "5": "Presenter clearly maps the room early (explicitly or through immediately-evident tailoring) and that mapping visibly shapes topic choice and language throughout — e.g., opens acknowledging both the IT director's integration concern and the superintendent's board-level timeline, and each topic's altitude reflects that split."
+          },
+          "evidenceHints": [
+            "Does the presenter reference a specific attendee's role, title, or team when introducing a topic ('for your team,' 'since you're the one who...')?",
+            "Are discovery-surfaced questions/metrics from earlier in the call (or a prior discovery session) referenced when choosing what to show or how to frame it?",
+            "If multiple attendees are present, does language shift recognizably per person, or is it uniform throughout?",
+            "Does the presenter ask a clarifying question about role/priority before or during the demo rather than assuming?"
+          ]
+        },
+        {
+          "key": "altitude_consistency",
+          "label": "Altitude Consistency",
+          "description": "Within a given Tell-Show-Tell topic, does the Opening Tell, Show, and Closing Tell all stay coherent at one altitude matched to its intended audience?",
+          "definition": {
+            "is": "A topic aimed at an end user stays operational start to finish (Opening Tell frames a daily-workflow pain, Show demonstrates the actual screen/click-path, Closing Tell states a time/effort saving); a topic aimed at an executive stays strategic start to finish (Opening Tell frames a board-level concern, Show is a summary/dashboard view rather than granular configuration, Closing Tell states organizational-level impact). Necessary descents into detail are explicitly bridged back up before the topic ends.",
+            "isNot": "A topic that opens with an executive-level frame ('this supports your growth strategy') but then Shows granular field-level configuration with no departmental or strategic framing in between; or a topic that starts operational and closes with a strategic leap the Show never supported."
+          },
+          "rubric": {
+            "1": "No discernible altitude discipline anywhere; topics read as an undifferentiated feature tour regardless of who's meant to be served by each one.",
+            "2": "Most topics show altitude whiplash — mechanics-heavy Shows paired with strategic-sounding Closing Tells that the Show didn't earn, or the reverse.",
+            "3": "Roughly half of topics show some internal altitude drift — Opening Tell sets one level, Show or Closing Tell lands at a different one — without a clear bridge.",
+            "4": "Most topics are altitude-consistent; one topic has a minor mismatch (e.g., Show is more granular than the Opening Tell's framing implied) but the Closing Tell recovers the intended altitude.",
+            "5": "Every scored topic is internally consistent at one clear altitude that matches its intended audience; any necessary descent into detail (e.g., briefly showing a config screen during an otherwise strategic topic) is explicitly bridged back up before the Closing Tell."
+          },
+          "evidenceHints": [
+            "For each Tell-Show-Tell topic, identify the intended audience altitude, then check whether the Opening Tell, Show, and Closing Tell all match it.",
+            "Is there a granular, field-level walkthrough embedded inside a topic that was framed as strategic?",
+            "When the Show necessarily dips into detail, does the presenter explicitly bridge back up in the Closing Tell, or does the topic just end at the lower altitude?",
+            "Would this topic's language work equally well delivered to an end user and an executive? (If yes, it's probably too generic to be altitude-consistent for either.)"
+          ]
+        },
+        {
+          "key": "mixed_audience_handling",
+          "label": "Mixed-Audience Handling",
+          "description": "When more than one altitude level is present simultaneously, does the presenter apply a deliberate technique (topic segmentation or 'so you can' stacking) rather than defaulting to one altitude or switching without structure?",
+          "definition": {
+            "is": "Either (a) topics are visibly segmented and assigned to specific attendees by altitude — an end-user-focused topic followed by a leadership-focused topic, each internally consistent — or (b) a single topic's Closing Tell explicitly stacks impact upward with 'so you can' chains connecting operational → departmental → strategic in one coherent statement, so every altitude in the room hears something that lands for them.",
+            "isNot": "Defaulting to one altitude for the whole call regardless of who else is present (e.g., an entirely operational demo with a superintendent silently disengaged); or switching altitude language randomly mid-call with no chain or segmentation logic connecting the levels."
+          },
+          "rubric": {
+            "1": "No handling at all; a visibly mixed audience gets a single-altitude pitch with no segmentation or stacking anywhere, and at least one attendee type is left with nothing that speaks to them.",
+            "2": "Presenter shows awareness that the audience is mixed but doesn't adapt technique — the same operational (or same strategic) framing is used throughout regardless.",
+            "3": "Some attempt at addressing multiple altitudes exists, but inconsistently — a stacking phrase appears once, or one topic is clearly segmented, but there's no repeated, deliberate pattern across the call.",
+            "4": "Technique is present and mostly consistent, with one missed opportunity — e.g., stacking is used in most Closing Tells but one topic ends at a single altitude when a mixed audience was still present.",
+            "5": "A clearly mixed room is handled with a named, consistent technique throughout — either clean per-topic segmentation across attendees, or explicit 'so you can' stacking chains in Closing Tells that connect all present altitude levels — and the Limbic Opening/Value Close are pitched at the highest altitude in the room."
+          },
+          "evidenceHints": [
+            "Are there multiple attendees on the call who plausibly sit at different altitudes (check titles/roles from the Participants block or introductions)?",
+            "If so, do Closing Tells contain 'so you can' (or equivalent) chains that walk impact up more than one level in a single statement?",
+            "Alternatively, are distinct topics visibly built for and addressed to different specific attendees?",
+            "Are the Limbic Opening and Value Close pitched at the highest altitude present in the room, or do they stay operational even with an executive on the call?",
+            "Is there any attendee type present who received literally nothing tailored to their altitude across the entire call?"
+          ]
+        }
+      ],
+      "overallRubric": {
+        "1": "No altitude discipline; a single feature-level pitch delivered identically to every attendee regardless of role.",
+        "2": "Weak — pitch reads as largely generic or single-altitude regardless of who's in the room; mixed audiences aren't meaningfully served.",
+        "3": "Adequate — some altitude awareness exists, but it's inconsistent across topics or the mixed-audience technique is only partially applied.",
+        "4": "Strong altitude awareness and mostly consistent execution; one of the three subscores shows a gap (e.g., mapping is clear but one topic drifts in altitude, or stacking is used inconsistently).",
+        "5": "The presenter clearly reads the room's altitude mix from discovery signals, keeps every topic internally consistent at the altitude it's aimed at, and — where the audience is mixed — applies a deliberate, named technique (segmentation or stacking) so every attendee hears something that lands for them. Value Pyramid discipline is visible as a planning choice, not an accident."
+      },
+      "evidenceQuestions": [
+        "Who is on this call, and what altitude (operational/departmental/strategic) does each attendee's role suggest?",
+        "Does the presenter reference or acknowledge those roles anywhere in the transcript, and does that acknowledgment shape what gets shown?",
+        "For each Tell-Show-Tell topic, is the Opening Tell → Show → Closing Tell arc internally consistent at one altitude?",
+        "Is there a topic where the Show is more (or less) granular than the Opening Tell's framing implied, with no bridge back?",
+        "If the audience is mixed, which technique (if any) does the presenter use — topic segmentation, 'so you can' stacking, or neither?",
+        "Are the Limbic Opening and Value Close pitched at the highest altitude present in the room?",
+        "K-12-specific: does the presenter distinguish teacher/front-line concerns from IT/district-administrator concerns from superintendent/cabinet concerns anywhere in the call?",
+        "Cross-subscore: does a high Audience-Altitude Mapping score (knows who's in the room) actually translate into high Altitude Consistency and Mixed-Audience Handling scores (does something about it), or is the awareness present without the execution following through?"
+      ],
+      "outlierDetection": {
+        "enabled": true,
+        "threshold": 2,
+        "message": "If Audience-Altitude Mapping scores >2 points above Altitude Consistency or Mixed-Audience Handling, the coaching insight is: the presenter correctly reads who's in the room but the demo doesn't yet act on that read — pick one technique (segment topics per attendee, or build 'so you can' stacking chains into Closing Tells) and apply it deliberately next call. If Mixed-Audience Handling is high but Audience-Altitude Mapping is low, the technique may be accidental rather than repeatable — recommend explicit pre-call audience mapping as prep."
+      }
+    },
+    {
+      "key": "client_engagement",
+      "label": "Client Engagement",
+      "description": "Treats the demo as a structured two-way conversation — inviting buyer reaction at key moments, maintaining balanced talk time, co-creating the roadmap, and sequencing open discussion correctly around the Value Close.",
+      "subscores": [
+        {
+          "key": "reaction_invitations",
+          "label": "Reaction Invitations at Key Moments",
+          "description": "Does the presenter proactively invite buyer reaction at the Limbic Opening and Closing Tells, using a concrete technique rather than moving straight through?",
+          "definition": {
+            "is": "At the Limbic Opening, a quick, low-stakes invitation (an analogy question, a show-of-hands, a yes/no opener) that gives the buyer something to react to before the presenter continues. At each scored Closing Tell, an invitation for the buyer to articulate impact in their own words — using their name ('Miles, how do you see this impacting your day-to-day?') or referencing something they said earlier ('Harper, you mentioned this might remove several steps — how would that change things?'). Scope note: this subscore deliberately excludes the Opening Tell interaction moment, which is Discovery on the Fly's territory.",
+            "isNot": "The Limbic Opening delivered as a one-way narrative with no pause for reaction; Closing Tells that state the KOI and move straight to the next topic without ever inviting the buyer's own words; invitations that are purely rhetorical ('Make sense?') rather than genuinely open."
+          },
+          "rubric": {
+            "1": "No invitations anywhere; the call reads as a scripted monologue regardless of structure.",
+            "2": "Invitations are rare or purely rhetorical ('Any thoughts?' with no pause); buyer reaction is not genuinely sought.",
+            "3": "An invitation appears at one moment (commonly the Limbic Opening) but Closing Tells proceed as one-way statements.",
+            "4": "Invitations are present at most of these moments but are less consistent or slightly more rhetorical in phrasing.",
+            "5": "A genuine reaction invitation is present at the Limbic Opening and at most scored Closing Tells, using a named technique (analogy question, name + reference to something the buyer said) — buyer reaction visibly shapes tone or emphasis afterward."
+          },
+          "evidenceHints": [
+            "At the Limbic Opening, is there a question, show-of-hands, or analogy prompt before the presenter continues into the demo?",
+            "For each scored Closing Tell, does the presenter ask the buyer to state impact in their own words, using their name or referencing an earlier buyer statement?",
+            "Are invitations followed by an actual pause for the buyer to respond, or does the presenter answer their own question?",
+            "Is any invitation purely rhetorical (phrased so a real answer isn't expected)?"
+          ]
+        },
+        {
+          "key": "talk_time_balance",
+          "label": "Talk-Time Balance",
+          "description": "Computed from per-speaker Gong timestamps: does buyer talk time reflect genuine two-way dialogue (roughly 40-60%, per 2Win!'s ~50/50 bar) rather than a broadcast?",
+          "definition": {
+            "is": "Buyer talk time, computed from per-speaker call timestamps, falls within a band reflecting genuine two-way dialogue.",
+            "isNot": "Buyer talk-time percentage, computed the same way, falls into a band reflecting a broadcast rather than a dialogue."
+          },
+          "rubric": {
+            "1": "Buyer share is under 10% (near-total monologue).",
+            "2": "Buyer share is 10-19% (minimal).",
+            "3": "Buyer share is 20-29% (present but limited).",
+            "4": "Buyer share is 30-39% or 61-70% (meaningfully present, skewed but still clearly dialogue).",
+            "5": "Buyer share of total talk time is 40-60% (roughly balanced, per 2Win!'s ~50/50 bar)."
+          },
+          "evidenceHints": [
+            "Pull per-speaker talk-time totals directly from Gong call metadata rather than estimating from transcript text.",
+            "Compute buyer share = buyer speaking time ÷ total call duration.",
+            "Note whether the ratio holds steady across the call or collapses into presenter-dominated stretches during Show segments (coaching color, not part of the scored number).",
+            "A high score here can coexist with a low Reaction Invitations score (balanced talk time driven entirely by buyer-initiated questions) — a legitimate, distinct pattern, not a contradiction."
+          ]
+        },
+        {
+          "key": "roadmap_co_creation",
+          "label": "Roadmap Co-Creation",
+          "description": "When the agenda/roadmap is presented, does the presenter confirm relevance, prioritize collaboratively, and surface additional needs, rather than reciting a fixed agenda?",
+          "definition": {
+            "is": "The presenter states the planned topics and then explicitly checks them against the buyer ('Is this the right set of topics for today?'), prioritizes collaboratively if time is short, and follows up on any new priority the buyer surfaces upon seeing the agenda.",
+            "isNot": "The agenda is stated once as a fixed list with no check-in; new priorities the buyer mentions in reaction to the roadmap are acknowledged but never actually folded into what gets shown."
+          },
+          "rubric": {
+            "1": "No roadmap moment exists, or it's presented in a way that forecloses any buyer input.",
+            "2": "The agenda is stated as a fixed list with no check-in at all.",
+            "3": "The agenda is stated with a token check-in ('Sound good?') but no real prioritization or follow-up on buyer reaction.",
+            "4": "The roadmap is confirmed with the buyer, but a surfaced new priority isn't clearly followed up on.",
+            "5": "The roadmap is explicitly confirmed with the buyer, prioritized collaboratively if needed, and any new priority the buyer surfaces is visibly incorporated into the rest of the call."
+          },
+          "evidenceHints": [
+            "Does the presenter explicitly ask whether the planned topics are the right ones for this call?",
+            "If time is limited, is there a visible prioritization conversation, or does the presenter unilaterally decide?",
+            "Does the buyer reveal anything new in reaction to seeing the roadmap (a priority not previously known)?",
+            "If so, does that new priority actually show up later in the call, or is it acknowledged and dropped?"
+          ]
+        },
+        {
+          "key": "qa_sequencing",
+          "label": "Q&A Sequencing & Handling",
+          "description": "Is broader open discussion/pushback hosted and resolved before the Value Close (not after), and are objections handled responsively rather than deflected?",
+          "definition": {
+            "is": "Open-ended buyer questions and pushback are invited and worked through earlier in the call; the Value Close is delivered as a focused, uninterrupted final framing, immediately followed by next steps; objections that do arise are addressed directly rather than deferred or brushed past.",
+            "isNot": "The presenter delivers the Value Close and then opens the floor ('Any other questions?') — reintroducing open discussion after the narrative has already peaked, diluting momentum and the final impression; objections are deflected ('we can talk about that later') rather than engaged with."
+          },
+          "rubric": {
+            "1": "The Value Close is immediately undercut by an extended open Q&A session, and objections throughout the call are consistently deflected rather than addressed.",
+            "2": "Objections earlier in the call are deflected or deferred rather than engaged with, in addition to poor sequencing.",
+            "3": "The call has a real open Q&A period after the Value Close, diluting but not destroying the close's impact.",
+            "4": "Sequencing is mostly correct — one minor open question slips in after the close but doesn't derail the next-step ask.",
+            "5": "Broader discussion and any objections are resolved before the Value Close; the close itself is delivered without being followed by open Q&A, moving directly into next steps; any objection that surfaces earlier is addressed substantively."
+          },
+          "evidenceHints": [
+            "Is there a distinct open discussion/Q&A period, and does it occur before or after the Value Close?",
+            "Does the Value Close flow directly into next steps, or is it followed by 'any other questions'?",
+            "When a buyer raises pushback or an objection earlier in the call, does the presenter address it directly, or defer/deflect?",
+            "Are insights raised during pre-close discussion visibly pulled into the Value Close itself?"
+          ]
+        }
+      ],
+      "overallRubric": {
+        "1": "The call is a near-total monologue with no structured interaction anywhere, undercut further by objections being deflected and the close diluted by open Q&A.",
+        "2": "Weak — invitations are rare or rhetorical, talk time is skewed, the roadmap is recited rather than confirmed, and/or Q&A opens after the Value Close.",
+        "3": "Adequate — some interaction exists but is inconsistent; the call reads as more presenter-driven than collaborative in stretches.",
+        "4": "Strong engagement discipline with one gap — e.g., invitations are consistent but talk time still skews toward the presenter, or Q&A sequencing has one slip.",
+        "5": "The presenter treats the demo as a structured, two-way conversation — inviting reaction at the Limbic Opening and Closing Tells, maintaining roughly balanced talk time, co-creating the roadmap with the buyer, and sequencing open discussion correctly so the Value Close lands as a clean, uninterrupted final framing."
+      },
+      "evidenceQuestions": [
+        "At the Limbic Opening, is there a genuine invitation for buyer reaction (a question, show-of-hands, analogy prompt)?",
+        "For each Closing Tell, does the presenter invite the buyer to state impact in their own words?",
+        "What is the buyer's share of total talk time, computed from Gong per-speaker timestamps?",
+        "Is the roadmap/agenda confirmed and prioritized with the buyer, or recited as a fixed list?",
+        "Does a new priority the buyer surfaces at the roadmap moment actually get addressed later in the call?",
+        "Is broader open discussion/Q&A hosted before the Value Close, or does the presenter open the floor after it?",
+        "When objections arise, are they engaged with directly or deflected/deferred?",
+        "K-12-specific: on a multi-stakeholder call, is the quietest attendee (often the teacher/front-line voice) ever directly invited in?"
+      ],
+      "outlierDetection": {
+        "enabled": true,
+        "threshold": 2,
+        "message": "If Reaction Invitations scores high but Talk-Time Balance is 2+ points lower, the coaching insight is: you're inviting the buyer in at the right moments, but the balance still tips toward you talking — pause longer after the invitation rather than filling the silence yourself. If Q&A Sequencing scores low while everything else scores high, flag it specifically: everything before the close was strong, but opening Q&A right after the Value Close undid the momentum — move that discussion earlier next time and let the close be the last word before next steps."
+      }
+    }
+  ]
+}
