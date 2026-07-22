@@ -228,9 +228,13 @@ identically:
   the reasons, and the redaction findings, plus an **"Acknowledge & proceed"**
   button that re-submits with the acknowledgement recorded. Nothing is sent to a
   model until you acknowledge.
-- **Real runs need `ANTHROPIC_API_KEY` in the server's environment.** Set it
-  before `npm run ui`. A key is **never** accepted over HTTP — only from the
-  server env.
+- **Real runs need `ANTHROPIC_API_KEY` in the server's environment.** A key is
+  **never** accepted over HTTP — only from the server env. The easiest way to
+  persist it: copy `.env.example` to `.env` and set your key there. `npm run ui`
+  and `npm run serve` load `.env` automatically (via Node's built-in
+  `--env-file-if-exists`, no extra dependency). `.env` is gitignored, so the key
+  is never committed. You can also just `export ANTHROPIC_API_KEY=...` in your
+  shell instead.
 - **Mock / test toggle.** The form has a "Mock / test run" checkbox (checked by
   default) that uses the offline mock caller — no API key, no network — to
   exercise the whole flow. If no `ANTHROPIC_API_KEY` is set, the server falls
