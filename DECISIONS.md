@@ -216,3 +216,28 @@ choice + one-line rationale.
   shebang) and changed the `evaluate` script to `npm run build && node dist/cli.js`
   so `npm run evaluate -- <args>` compiles fresh then runs. `build`/`snapshot`
   scripts unchanged.
+
+## Phase 5 — Independent verification + docs (README)
+
+- **No source fixes were required.** All nine verification checks passed on a
+  clean `rm -rf dist && tsc` build (zero errors). The decoupling gate is clean:
+  no source file imports the framework schema/eval-harness by path — the only
+  `../../schema` / `eval-harness` hits in `src/` are inside doc comments.
+- **Live MCP path was actually exercised in the verification sandbox** (not just
+  inspected). Pointing `D2W_FRAMEWORK_MCP_ENTRY` at the framework's built server
+  (`.../mcp-server/dist/mcp-server/src/index.js`), `getFramework()` returned
+  `source: "mcp"`, v1.3.0, 7 categories / 25 subscores. A deliberately-bad entry
+  path fell back cleanly to the snapshot (`source: "snapshot"`, same 7/25).
+- **Snapshot regeneration verified non-destructively.** Backed up the committed
+  snapshots, ran `node dist/snapshot.js` against live MCP (wrote 7 cats/25 subs,
+  framework body byte-identical to the committed snapshot ignoring `generatedAt`),
+  then restored the originals so git stays clean. Did NOT leave a modified
+  snapshot behind.
+- **README claims kept strictly to what's implemented.** Real-LLM run, live-MCP
+  on David's machine, and GitHub push are documented as untested-in-sandbox
+  limitations rather than asserted as working. The live-MCP note records that it
+  *was* proven in the verification sandbox against the built server.
+- Verification scratch scripts (`smoke-mcp.mjs`, `redact-check.mjs`,
+  `validate-check.mjs`, `prompt-check.mjs`) and the e2e mock output were written
+  to `outputs/` (scratch), never into the project. No git commits made — left for
+  the orchestrator.
