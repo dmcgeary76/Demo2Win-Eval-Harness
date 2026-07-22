@@ -195,6 +195,55 @@
   .review-panel .confirm-row label { color: var(--text); font-size: 12.5px; margin: 0; }
 
   .actions { display: flex; gap: 12px; margin-top: 20px; align-items: center; flex-wrap: wrap; }
+
+  /* ---- report action bar (Download PDF / markdown) ---- */
+  .report-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+  /* ---- print-only self-explanatory header (hidden on screen) ---- */
+  .print-only { display: none; }
+  .print-header h1 { font-size: 20px; margin: 0 0 10px; }
+
+  /* =====================================================================
+     PRINT / SAVE-AS-PDF — the PDF is the SAME rendered report as the UI.
+     Hide all non-report chrome (paste form, review screen, step tabs,
+     controls, redact menu, action buttons), render #output cleanly on
+     white, keep score/category/confidence styling, and avoid awkward breaks.
+     ===================================================================== */
+  @media print {
+    :root {
+      --bg: #ffffff;
+      --panel: #ffffff;
+      --panel-2: #ffffff;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0369a1;
+      --accent-2: #0369a1;
+      --good: #15803d;
+      --warn: #b45309;
+      --bad: #b91c1c;
+      --shadow: none;
+    }
+    body { background: #ffffff; color: #0f172a; }
+    /* Hide everything that is not the rendered report. */
+    header,
+    .steps,
+    #evalForm,
+    #reviewScreen,
+    #redactMenu,
+    .no-print { display: none !important; }
+    main { max-width: none; margin: 0; padding: 0; }
+    #output { display: block; }
+    /* Show the print-only self-explanatory header block. */
+    .print-only { display: block !important; }
+    /* Clean cards on white; let content paginate but don't split cards/blocks. */
+    .card { box-shadow: none; border: 1px solid #cbd5e1; break-inside: avoid; page-break-inside: avoid; }
+    .cat { break-inside: avoid; page-break-inside: avoid; }
+    .score-big { color: #0369a1; }
+    a { color: #0369a1; text-decoration: underline; }
+    pre.md { border: 1px solid #cbd5e1; }
+    @page { margin: 16mm; }
+  }
 </style>
 </head>
 <body>
@@ -406,8 +455,41 @@
     else { statusEl.textContent = msg || ""; }
   }
 
-  function renderError(title, detail) {
-    output.innerHTML = '<div class="card error"><h2>' + esc(title) + "</h2><p>" + esc(detail || "") + "</p></div>";
+  // Map the redactor's internal PII category keys to reviewer-friendly labels
+  // for the residual-PII rejection panel.
+  function friendlyPii(cat) {
+    var map = {
+      email: "email address",
+      phone: "phone number",
+      ssn: "SSN",
+      objectId: "24-char hex ID",
+      ip: "IP address",
+      explicitId: "numeric ID",
+      url_with_token: "URL with a token/credential",
+      address: "street address"
+    };
+    return map[cat] || cat;
+  }
+  function pluralPii(count, cat) {
+    var label = friendlyPii(cat);
+    return count + " " + label + (count === 1 ? "" : "s");
+  }
+
+  // `found` (optional): array of { category, count } from the server-side
+  // residual-PII guard. When present, render a clear "still present — redact
+  // them" breakdown (counts only; the server never returns matched values).
+  function renderError(title, detail, found) {
+    var html = '<div class="card error"><h2>' + esc(title) + "</h2><p>" + esc(detail || "") + "</p>";
+    if (found && found.length) {
+      var parts = found.map(function (f) { return pluralPii(f.count, f.category); });
+      html += '<p class="flag">' + esc(parts.join(", ")) +
+        " still present in the transcript — redact them in the preview above (select the text, then “Redact”), re-confirm, and evaluate again.</p>";
+      html += '<ul class="tight">' + found.map(function (f) {
+        return "<li>" + esc(pluralPii(f.count, f.category)) + "</li>";
+      }).join("") + "</ul>";
+    }
+    html += "</div>";
+    output.innerHTML = html;
     output.scrollIntoView({ behavior: "smooth" });
   }
 
@@ -725,7 +807,13 @@
       .then(function (res) {
         setBusy(evaluateBtn, status2, false, "");
         if (!res.body || res.body.error) {
-          renderError(res.body ? res.body.error : "Evaluation failed", res.body ? res.body.detail : "");
+          // Residual-PII rejection (HTTP 422 with `found`): keep the reviewer on
+          // the review step so they can redact the flagged items and retry.
+          renderError(
+            res.body ? res.body.error : "Evaluation failed",
+            res.body ? res.body.detail : "",
+            res.body ? res.body.found : undefined
+          );
           return;
         }
         setStep(3);
@@ -794,6 +882,25 @@
     return html;
   }
 
+  // Native print-to-PDF: same report, same styling (see the @media print CSS).
+  // Set a sensible default filename via document.title, then restore it.
+  function printReport(b) {
+    var partner = val("partner") || (b && b.partner) || "partner";
+    var date = ((b && b.evaluatedAt) || new Date().toISOString()).slice(0, 10);
+    var prevTitle = document.title;
+    document.title = "Demo2Win Eval — " + partner + " — " + date;
+    var restore = function () { document.title = prevTitle; window.removeEventListener("afterprint", restore); };
+    window.addEventListener("afterprint", restore);
+    // Fallback in case afterprint doesn't fire (some browsers).
+    setTimeout(restore, 1000);
+    window.print();
+  }
+
+  function wirePdfButton(b) {
+    var pdf = document.getElementById("downloadPdfBtn");
+    if (pdf) pdf.addEventListener("click", function () { printReport(b); });
+  }
+
   function renderReport(b) {
     var c = b.consolidated;
     var flaggedKeys = {};
@@ -802,6 +909,29 @@
     }
 
     var html = "";
+
+    var partner = val("partner") || (b.partner || "Unknown Partner");
+    var dealStage = val("dealStage") || (b.dealStage || "");
+    var evaluatedAt = b.evaluatedAt || new Date().toISOString();
+
+    // Print-only self-explanatory header (hidden on screen, shown in the PDF)
+    // so a shared PDF carries its own provenance without the surrounding UI.
+    html += '<div class="print-only print-header"><h1>Demo2Win Evaluation — ' + esc(partner) + '</h1>' +
+      '<dl class="meta-grid">' +
+        "<dt>Partner</dt><dd>" + esc(partner) + "</dd>" +
+        "<dt>Deal stage</dt><dd>" + esc(dealStage || "—") + "</dd>" +
+        "<dt>Evaluated</dt><dd>" + esc(evaluatedAt) + "</dd>" +
+        "<dt>Framework</dt><dd>v" + esc(b.frameworkVersion) + "</dd>" +
+        "<dt>Data classification</dt><dd>" + esc(b.classification ? b.classification.suggestedClass : "—") + "</dd>" +
+        "<dt>Reviewed by</dt><dd>" + esc(b.review ? b.review.reviewerName : "—") +
+          (b.review ? " — " + esc(b.review.manualRedactionCount) + " manual redaction(s)" : "") + "</dd>" +
+      "</dl></div>";
+
+    // On-screen action bar (hidden in the PDF via .no-print).
+    html += '<div class="card report-actions no-print">' +
+      '<button id="downloadPdfBtn" type="button">Download PDF</button>' +
+      '<span class="muted">Uses your browser’s Print → “Save as PDF”. The PDF is this same report.</span>' +
+      "</div>";
 
     // Run context / provenance
     html += '<div class="card"><h2 class="section">Run details</h2><dl class="meta-grid">';
@@ -828,6 +958,7 @@
       html += '<div class="card error"><h2>Evaluation could not be scored</h2><p>No run produced a valid, fully-covered evaluation. See the saved report for per-run errors.</p></div>';
       html += renderConfidence(b.consistency, b.cleanRuns);
       output.innerHTML = html;
+      wirePdfButton(b);
       output.scrollIntoView({ behavior: "smooth" });
       return;
     }
@@ -859,6 +990,8 @@
       '<pre class="md" id="mdBlock">' + esc(b.markdown) + "</pre></details></div>";
 
     output.innerHTML = html;
+
+    wirePdfButton(b);
 
     var dl = document.getElementById("dlMd");
     if (dl) {

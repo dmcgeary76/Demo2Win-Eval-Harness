@@ -50,7 +50,11 @@ import type {
   ObjectiveSignals,
   TranscriptMetadata,
 } from "../framework/types.js";
-import { redact, type SuggestedClassification } from "../pipeline/redact.js";
+import {
+  redact,
+  detectResidualRawPii,
+  type SuggestedClassification,
+} from "../pipeline/redact.js";
 import {
   extractSignals,
   type ExtractSignalsOptions,
@@ -339,6 +343,28 @@ app.post("/api/evaluate", async (req: any, res: any) => {
     }
     const manualRedactionCount = Math.max(0, Number(review.manualRedactionCount) || 0);
 
+    // --- RESIDUAL RAW-PII GUARD (defense-in-depth, web /api/evaluate only) ---
+    // The client is expected to send already-redacted, human-approved text, but
+    // a malformed or direct request could bypass that. Re-scan here for
+    // UNREDACTED structured PII using the SAME high-confidence regexes as the
+    // redactor. If anything is found, refuse: build no prompt, call no model.
+    // We log/return CATEGORIES + COUNTS ONLY — never the matched values.
+    const residualPii = detectResidualRawPii(transcript);
+    if (residualPii.length > 0) {
+      const summary = residualPii.map((r) => `${r.category}=${r.count}`).join(", ");
+      console.warn(
+        `[api/evaluate] REJECTED — residual raw PII detected (counts only, no values): ${summary}`
+      );
+      return res.status(422).json({
+        error: "raw PII detected",
+        detail:
+          "The transcript still contains unredacted structured PII, so it was NOT sent to a model " +
+          "(no prompt was built and no model was called). Return to the review step, redact the flagged " +
+          "items in the preview, re-confirm, and evaluate again.",
+        found: residualPii,
+      });
+    }
+
     // --- Deal stage (optional; default applied below) ---
     const stage = parseDealStage(body.dealStage);
     if (!stage.ok) {
@@ -439,6 +465,9 @@ app.post("/api/evaluate", async (req: any, res: any) => {
     return res.status(200).json({
       classification: suggestedClassification,
       classificationAcknowledged,
+      evaluatedAt,
+      partner: input.metadata.partnerName,
+      dealStage: input.metadata.dealStage,
       review: { reviewerName, acknowledgedAt, manualRedactionCount },
       frameworkVersion: framework.version,
       frameworkSource,

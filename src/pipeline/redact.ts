@@ -445,3 +445,39 @@ export function redact(rawText: string): RedactResult {
     suggestedClassification: classify(text, findings),
   };
 }
+
+/**
+ * Server-side residual-PII guard (defense-in-depth).
+ *
+ * Scans `text` for UNREDACTED, high-confidence STRUCTURED PII using the SAME
+ * regexes {@link redact} uses (see PATTERNS): emails, SSNs, Mongo/Clever-style
+ * 24-char hex ObjectIds, IP addresses, phone numbers, explicit numeric IDs,
+ * tokenized URLs, and street addresses. Deliberately does NOT run any
+ * fuzzy/name-based (NER) detection — that pass is high-recall/low-precision and
+ * would false-positive constantly on already-redacted text.
+ *
+ * Returns one entry per category that matched, with a COUNT ONLY — the matched
+ * strings themselves are never captured, logged, or returned, so this function
+ * can never leak PII. Returns an empty array when the text is clean.
+ *
+ * The redaction placeholders (`[REDACTED_1]`, `[EMAIL_1]`, `[Clever-AE]`,
+ * `[Client_1]`, `[CLEVER_ID_1]`, `[MANUAL_1]`, …) are structurally distinct
+ * from every pattern above (no `@`, no run of 10 digits, no 24-char hex run,
+ * no dotted-quad, and the `id\s*…\d{4,}` shape can't span the `_` in `[…ID_1]`),
+ * so placeholders are NEVER flagged. This is verified by the SCRATCH unit test.
+ */
+export function detectResidualRawPii(text: string): { category: string; count: number }[] {
+  const found: { category: string; count: number }[] = [];
+  if (!text) return found;
+  for (const { category, regex } of PATTERNS) {
+    // Use a fresh RegExp so the shared, `g`-flagged module-level patterns are
+    // never mutated (lastIndex) by this scan.
+    const re = new RegExp(regex.source, regex.flags);
+    const matches = text.match(re);
+    if (matches && matches.length > 0) {
+      // Count only — the matched values are intentionally discarded here.
+      found.push({ category, count: matches.length });
+    }
+  }
+  return found;
+}

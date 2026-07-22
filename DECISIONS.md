@@ -368,3 +368,41 @@ choice + one-line rationale.
   latest state), and **"Approve & evaluate" is disabled until reviewer name is
   filled AND the checkbox is checked** — mirrors the framework tool's gate copy
   and intent, now backed by the server-side check.
+
+## Phase — Server-side residual-PII guard + Download-PDF (feature/embedded-manual-redaction)
+
+- **`detectResidualRawPii(text)` reuses redact.ts's `PATTERNS`, structured only.**
+  Scans with the SAME high-confidence structured regexes as the redactor (email,
+  ssn, objectId=24-char hex, ip, phone, explicitId, url_with_token, address) via
+  a fresh `RegExp(source, flags)` per pattern so the shared `g`-flagged module
+  patterns are never mutated. Returns `{category,count}[]` — COUNT ONLY, matched
+  strings are discarded, so it can never leak/log PII. Deliberately excludes the
+  fuzzy/NER name pass (low precision → would false-positive on redacted text).
+  Verified placeholders (`[REDACTED_1]/[EMAIL_1]/[Clever-AE]/[Client_1]/[CLEVER_ID_1]/[MANUAL_1]/[ID_1]/[ID_1234]`)
+  are NOT flagged (no `@`, no 10-digit run, no 24-hex run, no dotted-quad, and the
+  `id…\d{4,}` shape can't span the `_` in `[…ID_1]`).
+- **Guard runs in `/api/evaluate` right after the human-review gate, before any
+  framework/prompt/model work.** On any hit → HTTP **422** `{error:"raw PII
+  detected", detail, found:[{category,count}]}`; no prompt built, no model called.
+  Server logs a single warn line with categories+counts only. CLI path is
+  untouched (it auto-redacts via buildEvaluationInput) — guard is web-only.
+- **Client surfaces the rejection by enhancing `renderError(title,detail,found)`.**
+  When `found` is present it renders a flag line ("N email address(es), M phone
+  number(s) still present — redact them…") + a per-category list, mapping the
+  redactor's category keys to friendly labels. Reviewer stays on step 2 (success
+  is the only path that calls `setStep(3)`), so they can redact and retry.
+- **Download PDF = native print-to-PDF (`window.print()` + `@media print`).** No
+  deps/CDN. Button added in a `.no-print` action bar at the top of the rendered
+  report; `@media print` hides all non-report chrome (header, step tabs,
+  `#evalForm`, `#reviewScreen`, `#redactMenu`, `.no-print`), remaps the dark theme
+  vars to white/ink, keeps score/category/confidence styling, `break-inside:avoid`
+  on `.card`/`.cat`, `@page{margin:16mm}`. A `.print-only` header block (partner,
+  deal stage, evaluated-at, framework version, data classification, reviewer +
+  manual-redaction count) is rendered so a shared PDF is self-explanatory.
+  `document.title` is set to `Demo2Win Eval — <partner> — <date>` for the default
+  filename and restored on `afterprint`.
+- **Added `evaluatedAt`, `partner`, `dealStage` to the `/api/evaluate` JSON
+  response** so the print header shows the true server-side evaluation time and
+  provenance (previously `evaluatedAt` was computed but not returned).
+- **Real-browser check is a manual follow-up** — no browser in-sandbox, so the
+  print layout/PDF output was verified by inspection only.
