@@ -150,3 +150,69 @@ choice + one-line rationale.
   { key, label, values[], min, max, range, mean, stddev }`. Built only when ≥2
   clean runs exist; a `printConsistencyReport()` helper renders it for CLI use.
   Subscore keys are namespaced `categoryKey.subKey`.
+
+## Phase 4 — Orchestration CLI + coaching report (cli.ts / report.ts)
+
+- **`report.ts` renderers are PURE** (`renderMarkdownReport(ctx)` → string,
+  `buildJsonArtifact(ctx)` → object). No filesystem, no LLM, no `process.exit`;
+  the CLI owns all I/O. Both take one `ReportContext` (result + input + framework
+  version/source + classification + evaluatedAt + ack flag) so the two
+  deliverables render from identical data.
+- **Markdown structure:** header context table (partner, stage, duration, gong
+  link, framework version+source, evaluated-at, model, runs, classification) →
+  a callout box when human-review was required (with reasons + whether it was
+  acknowledged) → Overall score+band+summary+detected call type → Top
+  strengths / improvements / next-call priorities → per-category sections
+  (score, a subscore table marking any low-confidence dimension, subscores
+  detail, evidence, coaching feedback, highlight blockquote, outlier warning) →
+  Confidence section. Low-confidence subscores are cross-marked in their
+  category table AND detailed in the Confidence section (single source: the
+  ConsistencyReport `flagged` list, matched by namespaced `cat.sub` key).
+- **Confidence section is built entirely from the `ConsistencyReport`:** overall
+  min–max/range/mean/stddev across clean runs, the >0.5-spread dimensions called
+  out as "rubric ambiguity or thin evidence — read as directional", and the
+  self-report arithmetic note (framed as "does not affect scores, all roll-ups
+  recomputed"). When `< 2` clean runs (`consistency === null`), it degrades to a
+  single-run caveat instead of stats.
+- **Zero clean runs → a short "could not be scored" markdown report** listing each
+  run's failure reason, rather than throwing. `consolidated: null` and the CLI
+  exits 3 (report still written).
+- **JSON artifact (`evaluation.json`) is the machine record:** `{ artifactVersion:
+  1, evaluatedAt, context{partner/stage/duration/gongLink/notes, frameworkVersion,
+  frameworkSource, classification, classificationAcknowledged}, runConfig,
+  consolidated, consistency, runs[] }`. Per-run **raw model text is intentionally
+  dropped** from `runs[]` (size; the verbatim prose already lives in
+  `consolidated`) — only outcome + recomputed/self-reported overall + error lists
+  are kept for auditing.
+- **Classification gate is a hard stop in the CLI.** If
+  `suggestedClassification.requiresHumanReview` and no `--force-classification-ack`,
+  the CLI prints the reasons + policy rationale and exits **2** — the prompt is
+  never built and no model (mock or real) is called. With the ack it proceeds and
+  records `classificationAcknowledged: true` in both the artifact and the markdown
+  callout. (Any transcript with participant/contact PII lands at least at
+  "Private" → review required, so the gate fires on the normal path by design.)
+- **Built-in mock caller (`--mock`/`--dry-run`) is framework-aware.** It fabricates
+  a fully-covered, schema-valid `EvaluationOutput` from `framework.categories`
+  with a deterministic sine-based PRNG for small per-run subscore variation; the
+  first subscore of the first category gets a deliberately WIDE jitter so the
+  >0.5 low-confidence flag path is always exercised in the smoke test. No key, no
+  network. This is the only end-to-end path testable in-sandbox; the real caller
+  (guarded by `ANTHROPIC_API_KEY`) is wired but untested here.
+- **`--prefer-snapshot` flag added** so the CLI is runnable in-sandbox where the
+  framework MCP is unreachable; it forwards to `getFramework({preferSnapshot})`.
+  Default (unset) still tries live MCP first, snapshot fallback.
+- **Arg parser is tiny and dependency-free.** Supports `--flag value`,
+  `--flag=value`, boolean flags, and a single bare positional as the transcript
+  path. Deal stage is validated against the 3-value union; an invalid value exits
+  1. `ANTHROPIC_API_KEY` is read from env only — never accepted as an argument.
+- **Signal windows are opt-in via flags** (`--limbic-start/-end`,
+  `--demo-start/-end`, `--close-start/-end`), assembled into
+  `ExtractSignalsOptions` only for the windows actually supplied; brevity stays
+  omitted unless a limbic window is given (matches Phase 2's contract).
+- **Output layout:** `--outdir` (default `./eval-reports/<partner-slug>-<ISO-ts>/`)
+  gets `coaching-report.md` + `evaluation.json`. Console prints a concise summary
+  (scores, spread, flagged count, classification) + both absolute paths.
+- **`package.json`: added `bin.evaluate → dist/cli.js`** (cli.ts carries a
+  shebang) and changed the `evaluate` script to `npm run build && node dist/cli.js`
+  so `npm run evaluate -- <args>` compiles fresh then runs. `build`/`snapshot`
+  scripts unchanged.

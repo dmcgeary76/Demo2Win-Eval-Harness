@@ -6,10 +6,13 @@
   "engines": {
     "node": ">=18"
   },
+  "bin": {
+    "evaluate": "dist/cli.js"
+  },
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "snapshot": "node dist/snapshot.js",
-    "evaluate": "node dist/cli.js"
+    "evaluate": "npm run build && node dist/cli.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "0.32.1",
