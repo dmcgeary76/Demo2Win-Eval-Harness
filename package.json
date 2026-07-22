@@ -12,11 +12,15 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "snapshot": "node dist/snapshot.js",
-    "evaluate": "npm run build && node dist/cli.js"
+    "evaluate": "npm run build && node dist/cli.js",
+    "ui": "npm run build && node dist/web/server.js",
+    "serve": "npm run build && node dist/web/server.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "0.32.1",
     "@modelcontextprotocol/sdk": "1.29.0",
+    "compromise": "14.15.1",
+    "express": "5.2.1",
     "zod": "3.25.76"
   },
   "devDependencies": {

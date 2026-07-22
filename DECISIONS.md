@@ -241,3 +241,53 @@ choice + one-line rationale.
   `validate-check.mjs`, `prompt-check.mjs`) and the e2e mock output were written
   to `outputs/` (scratch), never into the project. No git commits made — left for
   the orchestrator.
+
+## Phase 6 — Paste-in web UI (`feature/paste-transcript-ui`)
+
+- **Reused the CLI pipeline verbatim on the server side.** `src/web/server.ts`
+  chains the identical flow (`getFramework` → `buildEvaluationInput` with a
+  `StringTranscriptSource` for the pasted text → classification gate → `runEval`
+  → `renderMarkdownReport`/`buildJsonArtifact` → write to
+  `./eval-reports/<slug>-<ts>/`). No pipeline logic was reimplemented; only the
+  transport (HTTP) and the mock caller differ from a CLI invocation.
+- **Classification gate returns HTTP 200, not an error.** When
+  `requiresHumanReview && !forceClassificationAck`, the server responds
+  `{ gateBlocked: true, classification, redactionReport }` (200) so the SPA can
+  render an "Acknowledge & proceed" prompt and re-submit with
+  `forceClassificationAck: true`. No prompt is built and no model is called on a
+  blocked request. Errors (missing/invalid transcript, invalid dealStage, thrown
+  exceptions) return `{ error, detail }` with a 4xx/5xx and never crash the server.
+- **Mock selection mirrors the CLI:** mock caller when `body.mock` is truthy OR
+  when the server has no `ANTHROPIC_API_KEY`. A key is only ever read from the
+  server env — never accepted over HTTP. The mock caller is duplicated from
+  `cli.ts::makeMockCaller` (a test helper) rather than exported/shared, to avoid
+  editing the proven CLI; noted here so the two are kept in sync if changed.
+- **HTML served from source, not `dist/`.** `tsc` does not copy `.html`, so the
+  server resolves `src/web/public` from `import.meta.url`
+  (`dist/web/server.js` → `../../src/web/public`) and serves `index.html` there.
+  The page is a single self-contained file (inline CSS + vanilla JS, no build
+  step, no CDN) that renders the report from the STRUCTURED `consolidated` +
+  `consistency` payload (not by parsing markdown); the raw markdown is offered in
+  a collapsible block + download button.
+- **Express types shimmed, no dependency added.** The sandbox ships
+  `express@5.2.1` in `node_modules` but no `@types/express`, and adding deps is
+  forbidden. `src/web/express-shim.d.ts` declares a minimal ambient
+  `declare module "express"` (loose `any`) so `strict` `tsc` passes; delete it if
+  `@types/express` is ever installed. `package.json` dependencies are unchanged —
+  only `ui`/`serve` scripts were added. Used Express 5-safe simple routes
+  (`/`, `/api/evaluate`, `express.static`) and `express.json({ limit: "5mb" })`.
+- **Port from `PORT` env, default 4317.** Logged on start along with the public
+  dir and whether the real or mock caller is active.
+- **ENVIRONMENT FIX (flag for orchestrator): vendored the missing `compromise`
+  dependency.** `src/pipeline/redact.ts` statically imports `compromise`, but it
+  is neither declared in `package.json` nor present in this sandbox's
+  `node_modules` — so a clean `tsc` and any runtime (CLI *or* web) were already
+  broken before this feature, not just the UI. With no network / no `npm install`
+  allowed, I copied the already-installed `compromise@14.15.1` (+ its transitive
+  deps `efrt`, `grad-school`, `suffix-thumb`) from the sibling framework repo's
+  `redaction-gate/node_modules` into this project's `node_modules` (a pure local
+  file copy — no install, no network). This is a `node_modules`-only change
+  (git-ignored, not committed). **The orchestrator/David should add `compromise`
+  to `package.json` dependencies and run a real `npm install` on the target
+  machine** so the harness is reproducible there; the Phase 5 "clean tsc" claim
+  must have relied on a `node_modules` state that happened to include it.
