@@ -156,6 +156,62 @@ const VALID_DEAL_STAGES: TranscriptMetadata["dealStage"][] = [
   "Technical Followup without Demo",
 ];
 
+// Objective signals are keyed to the framework category they anchor. When the
+// reviewer scopes the evaluation to a subset of domains, we drop the signals
+// whose category isn't being scored so the prompt never instructs the model to
+// score a subscore that isn't in the (filtered) framework.
+const SIGNAL_CATEGORY: Record<string, string> = {
+  brevity: "limbic_opening",
+  clarifyingQuestions: "discovery_on_the_fly",
+  ownership: "defined_next_step",
+  timelineConfirmation: "defined_next_step",
+  talkTime: "client_engagement",
+};
+
+/**
+ * Restrict a framework to a chosen set of category (domain) keys. Returns the
+ * framework unchanged when `domains` is empty/undefined (the "score everything"
+ * default). Unknown keys are ignored; if the selection matches no known
+ * category, the full framework is returned so a bad request never yields an
+ * empty, unscoreable prompt.
+ */
+function filterFrameworkToDomains(
+  framework: Demo2WinFramework,
+  domains: string[] | undefined
+): { framework: Demo2WinFramework; selectedKeys: string[] } {
+  const allKeys = framework.categories.map((c) => c.key);
+  if (!domains || domains.length === 0) {
+    return { framework, selectedKeys: allKeys };
+  }
+  const wanted = new Set(domains);
+  const kept = framework.categories.filter((c) => wanted.has(c.key));
+  if (kept.length === 0) {
+    return { framework, selectedKeys: allKeys };
+  }
+  return {
+    framework: { ...framework, categories: kept },
+    selectedKeys: kept.map((c) => c.key),
+  };
+}
+
+/** Drop objective signals whose anchoring category is not in the selected set. */
+function filterSignalsToDomains(
+  signals: ObjectiveSignals | undefined,
+  selectedKeys: string[]
+): ObjectiveSignals | undefined {
+  if (!signals) return signals;
+  const selected = new Set(selectedKeys);
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(signals)) {
+    const cat = SIGNAL_CATEGORY[key];
+    // Keep any signal whose category is selected, and any signal we don't have
+    // a category mapping for (a future extractor's output) — dropping only the
+    // ones we can confidently attribute to a de-selected category.
+    if (!cat || selected.has(cat)) out[key] = value;
+  }
+  return out as ObjectiveSignals;
+}
+
 function buildWindow(start?: unknown, end?: unknown): Window | undefined {
   const s = start !== undefined && start !== null && start !== "" ? Number(start) : undefined;
   const e = end !== undefined && end !== null && end !== "" ? Number(end) : undefined;
@@ -196,6 +252,34 @@ app.use(express.static(PUBLIC_DIR));
 
 app.get("/", (_req: any, res: any) => {
   res.sendFile(join(PUBLIC_DIR, "index.html"));
+});
+
+// ---------------------------------------------------------------------------
+// GET /api/framework — the list of scorable domains (framework categories) so
+// the paste UI can render the optional "which domains to score" multiselect.
+// Sourced from getFramework() (live MCP, snapshot fallback) so the choices
+// always match whatever the framework currently defines. Returns key + label +
+// description + subscore count only — no rubric text (keeps the payload small).
+// ---------------------------------------------------------------------------
+
+app.get("/api/framework", async (_req: any, res: any) => {
+  try {
+    const { framework, source } = await getFramework();
+    return res.status(200).json({
+      version: framework.version,
+      source,
+      categories: framework.categories.map((c) => ({
+        key: c.key,
+        label: c.label,
+        description: c.description,
+        subscoreCount: c.subscores.length,
+      })),
+    });
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : String(err);
+    console.error("[api/framework] error:", err instanceof Error ? err.stack : err);
+    return res.status(500).json({ error: "could not load framework", detail });
+  }
 });
 
 function parseDealStage(
@@ -294,6 +378,11 @@ interface EvaluateBody {
   model?: string;
   temperature?: number | string;
   mock?: boolean;
+  /**
+   * Optional subset of framework category keys to score (the "domains" the
+   * reviewer chose in the UI). Empty/omitted = score every domain (the default).
+   */
+  domains?: string[];
   /** The mandatory human-review gate: who approved, when, and how many manual
    * redactions they applied. reviewerName + acknowledgedAt are REQUIRED. */
   review?: {
@@ -373,8 +462,26 @@ app.post("/api/evaluate", async (req: any, res: any) => {
     const dealStage = stage.dealStage;
 
     // --- 1. Framework ---
-    const { framework, source } = await getFramework();
+    const { framework: fullFramework, source } = await getFramework();
     const frameworkSource: FrameworkSource = source;
+
+    // --- 1b. Domain selection (optional). The reviewer may scope the eval to a
+    //         subset of framework categories; an empty/omitted selection scores
+    //         all of them. Filtering the framework here means every downstream
+    //         step — prompt, coverage, consolidation, consistency, report —
+    //         operates on exactly the chosen domains with no further changes. ---
+    const requestedDomains = Array.isArray(body.domains)
+      ? body.domains.filter((d): d is string => typeof d === "string")
+      : undefined;
+    const { framework, selectedKeys } = filterFrameworkToDomains(
+      fullFramework,
+      requestedDomains
+    );
+    const scopedToSubset = selectedKeys.length < fullFramework.categories.length;
+    const domainsEvaluated = framework.categories.map((c) => ({
+      key: c.key,
+      label: c.label,
+    }));
 
     // --- 2. Build the EvaluationInput DIRECTLY (no re-redaction). The
     //        transcript is already redacted + human-approved; the signals were
@@ -391,10 +498,13 @@ app.post("/api/evaluate", async (req: any, res: any) => {
       ...(body.notes ? { contextNotes: String(body.notes) } : {}),
     };
 
-    const signals: ObjectiveSignals | undefined =
+    const rawSignals: ObjectiveSignals | undefined =
       body.signals && typeof body.signals === "object"
         ? (body.signals as ObjectiveSignals)
         : undefined;
+    // Keep only the signals that anchor a selected domain (no-op when all
+    // domains are scored) so the prompt never references a de-scoped subscore.
+    const signals = filterSignalsToDomains(rawSignals, selectedKeys);
 
     const input: EvaluationInput = { transcript, metadata, signals };
 
@@ -446,6 +556,10 @@ app.post("/api/evaluate", async (req: any, res: any) => {
       evaluatedAt,
       classificationAcknowledged,
       review: { reviewerName, acknowledgedAt, manualRedactionCount },
+      // Record the scored domains for the report/audit. Only mark it a subset
+      // (which triggers the report callout) when fewer than all were chosen.
+      domainsEvaluated,
+      domainsScopedToSubset: scopedToSubset,
     };
 
     const markdown = renderMarkdownReport(ctx);
@@ -471,6 +585,8 @@ app.post("/api/evaluate", async (req: any, res: any) => {
       review: { reviewerName, acknowledgedAt, manualRedactionCount },
       frameworkVersion: framework.version,
       frameworkSource,
+      domainsEvaluated,
+      domainsScopedToSubset: scopedToSubset,
       mock: useMock,
       model,
       runs,

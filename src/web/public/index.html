@@ -126,6 +126,20 @@
   .muted { color: var(--muted); font-size: 13px; }
   h2.section { border-bottom: 1px solid var(--border); padding-bottom: 6px; }
 
+  /* ---- domain multiselect (optional scoping of which domains to score) ---- */
+  .domain-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .domain-actions { display: flex; gap: 8px; }
+  .domain-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; margin-top: 12px; }
+  .domain-opt {
+    display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px;
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; cursor: pointer;
+  }
+  .domain-opt:hover { border-color: var(--accent); }
+  .domain-opt input { width: auto; margin-top: 2px; flex: none; }
+  .domain-opt .d-label { font-weight: 600; font-size: 13px; }
+  .domain-opt .d-desc { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .domain-note { color: var(--muted); font-size: 12.5px; margin-top: 10px; }
+
   /* ---- step indicator ---- */
   .steps { display: flex; gap: 10px; margin-bottom: 20px; font-size: 13px; flex-wrap: wrap; }
   .steps .step {
@@ -294,6 +308,23 @@
       <input id="notes" name="notes" placeholder="Anything the evaluator should know..." />
     </div>
 
+    <div class="field">
+      <details id="domainsDetails">
+        <summary>Domains to score <span class="hint">(optional — leave all unchecked to score every domain)</span></summary>
+        <div class="domain-head" style="margin-top:10px;">
+          <p class="muted" style="margin:0;">Pick the Demo2Win domains you want feedback on. This scopes the evaluation — only the checked domains are scored, and the overall score is the average of just those. Leave everything unchecked to run the full framework.</p>
+          <div class="domain-actions">
+            <button type="button" class="secondary small" id="domainsAll">Select all</button>
+            <button type="button" class="secondary small" id="domainsNone">Clear</button>
+          </div>
+        </div>
+        <div class="domain-grid" id="domainGrid">
+          <p class="muted" id="domainLoading">Loading domains…</p>
+        </div>
+        <div class="domain-note" id="domainNote">No domains selected — the full framework will be scored.</div>
+      </details>
+    </div>
+
     <div class="grid">
       <div class="field">
         <label for="runs">Runs <span class="hint">(N model calls; more = tighter confidence)</span></label>
@@ -413,6 +444,12 @@
   var stepTab2 = document.getElementById("stepTab2");
   var stepTab3 = document.getElementById("stepTab3");
 
+  var domainGrid = document.getElementById("domainGrid");
+  var domainNote = document.getElementById("domainNote");
+  var domainLoading = document.getElementById("domainLoading");
+  var domainsAllBtn = document.getElementById("domainsAll");
+  var domainsNoneBtn = document.getElementById("domainsNone");
+
   // --- review/redaction session state (reset on every fresh redact) ---
   // redactData holds ONLY server-produced, safe-to-hold values: the already
   // redacted text, numbers-only signals, PII-free findings, and the suggested
@@ -492,6 +529,65 @@
     output.innerHTML = html;
     output.scrollIntoView({ behavior: "smooth" });
   }
+
+  // ==================================================================
+  // Optional domain selection — populated from GET /api/framework.
+  // No domains checked = score every domain (the analyzer default).
+  // ==================================================================
+
+  function selectedDomains() {
+    return Array.prototype.slice
+      .call(domainGrid.querySelectorAll('input[type="checkbox"]:checked'))
+      .map(function (cb) { return cb.value; });
+  }
+
+  function updateDomainNote() {
+    var boxes = domainGrid.querySelectorAll('input[type="checkbox"]');
+    var checked = selectedDomains();
+    if (!boxes.length) return;
+    if (checked.length === 0) {
+      domainNote.textContent = "No domains selected — the full framework (" + boxes.length + " domains) will be scored.";
+    } else if (checked.length === boxes.length) {
+      domainNote.textContent = "All " + boxes.length + " domains selected — the full framework will be scored.";
+    } else {
+      domainNote.textContent = "Scoring " + checked.length + " of " + boxes.length +
+        " domains — only the checked domains will be evaluated.";
+    }
+  }
+
+  function loadDomains() {
+    fetch("/api/framework")
+      .then(function (r) { return r.json(); })
+      .then(function (b) {
+        if (!b || !Array.isArray(b.categories) || !b.categories.length) {
+          domainGrid.innerHTML = '<p class="muted">Could not load the domain list — the full framework will be scored.</p>';
+          return;
+        }
+        domainGrid.innerHTML = b.categories.map(function (c) {
+          return '<label class="domain-opt">' +
+            '<input type="checkbox" value="' + esc(c.key) + '" />' +
+            '<span><span class="d-label">' + esc(c.label) + '</span>' +
+            (c.description ? '<span class="d-desc">' + esc(c.description) + '</span>' : "") +
+            '</span></label>';
+        }).join("");
+        domainGrid.addEventListener("change", updateDomainNote);
+        updateDomainNote();
+      })
+      .catch(function () {
+        domainGrid.innerHTML = '<p class="muted">Could not load the domain list — the full framework will be scored.</p>';
+      });
+  }
+
+  domainsAllBtn.addEventListener("click", function () {
+    domainGrid.querySelectorAll('input[type="checkbox"]').forEach(function (cb) { cb.checked = true; });
+    updateDomainNote();
+  });
+  domainsNoneBtn.addEventListener("click", function () {
+    domainGrid.querySelectorAll('input[type="checkbox"]').forEach(function (cb) { cb.checked = false; });
+    updateDomainNote();
+  });
+
+  loadDomains();
 
   // ==================================================================
   // STEP 1 -> /api/redact
@@ -790,6 +886,7 @@
       model: val("model") || undefined,
       temperature: numOrUndef("temperature"),
       mock: mock,
+      domains: selectedDomains(),         // [] = score every domain
       review: {
         reviewerName: reviewer,
         acknowledgedAt: new Date().toISOString(),
@@ -938,6 +1035,13 @@
     html += "<dt>Framework</dt><dd>v" + esc(b.frameworkVersion) + " (" + esc(b.frameworkSource) + ")</dd>";
     html += "<dt>Model</dt><dd>" + esc(b.model) + (b.mock ? ' <span class="badge warn">MOCK</span>' : "") + "</dd>";
     html += "<dt>Runs</dt><dd>" + esc(b.runs) + " requested, " + esc(b.cleanRuns) + " clean</dd>";
+    if (b.domainsEvaluated && b.domainsEvaluated.length) {
+      var domainLabels = b.domainsEvaluated.map(function (d) { return esc(d.label); }).join(", ");
+      html += "<dt>Domains evaluated</dt><dd>" + domainLabels +
+        (b.domainsScopedToSubset
+          ? ' <span class="badge warn">scoped subset</span>'
+          : " (all)") + "</dd>";
+    }
     if (b.review) {
       html += "<dt>Reviewed by</dt><dd>" + esc(b.review.reviewerName) +
         (b.review.acknowledgedAt ? ' <span class="muted">(' + esc(b.review.acknowledgedAt) + ")</span>" : "") + "</dd>";

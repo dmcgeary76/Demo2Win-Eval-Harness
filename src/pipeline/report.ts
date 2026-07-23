@@ -70,6 +70,14 @@ export interface ReportContext {
     acknowledgedAt?: string;
     manualRedactionCount: number;
   };
+  /**
+   * The framework domains (categories) this run actually scored. Defaults to
+   * every domain; present a subset only when the reviewer scoped the evaluation
+   * in the UI. Used for the header row and audit record.
+   */
+  domainsEvaluated?: Array<{ key: string; label: string }>;
+  /** True when `domainsEvaluated` is a deliberate subset (drives the callout). */
+  domainsScopedToSubset?: boolean;
 }
 
 // ============================================================================
@@ -261,6 +269,16 @@ export function renderMarkdownReport(ctx: ReportContext): string {
       `| **Manual redactions** | ${ctx.review.manualRedactionCount} applied on top of the automated pass |`
     );
   }
+  if (ctx.domainsEvaluated && ctx.domainsEvaluated.length > 0) {
+    const labels = ctx.domainsEvaluated.map((d) => d.label).join(", ");
+    lines.push(
+      `| **Domains evaluated** | ${labels}${
+        ctx.domainsScopedToSubset
+          ? " — _scoped subset; other domains were not scored this run_"
+          : " (all)"
+      } |`
+    );
+  }
   lines.push(
     `| **Data classification** | ${classification.suggestedClass}${
       classification.requiresHumanReview
@@ -374,6 +392,9 @@ export interface JsonArtifact {
       acknowledgedAt?: string;
       manualRedactionCount: number;
     };
+    /** The framework domains this run scored, and whether that was a subset. */
+    domainsEvaluated?: Array<{ key: string; label: string }>;
+    domainsScopedToSubset?: boolean;
   };
   runConfig: RunEvalResult["config"];
   /** The consolidated (mean-subscore, recomputed-rollup) evaluation, or null. */
@@ -426,6 +447,12 @@ export function buildJsonArtifact(ctx: ReportContext): JsonArtifact {
                 : {}),
               manualRedactionCount: ctx.review.manualRedactionCount,
             },
+          }
+        : {}),
+      ...(ctx.domainsEvaluated
+        ? {
+            domainsEvaluated: ctx.domainsEvaluated,
+            domainsScopedToSubset: ctx.domainsScopedToSubset ?? false,
           }
         : {}),
     },
